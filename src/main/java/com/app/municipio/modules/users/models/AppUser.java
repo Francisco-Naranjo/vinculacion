@@ -65,7 +65,7 @@ public class AppUser implements UserDetails {
     @Size(min = 5, max = 20)
     private String identification;
 
-    @Column(name = "is_enabled", nullable = false)
+    @Column(name = "is_enabled", nullable = false, columnDefinition = "BIT(1) DEFAULT 0") 
     private boolean enabled;
 
     @Column(name = "is_account_non_expired", nullable = false)

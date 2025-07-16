@@ -30,25 +30,27 @@ public class UserService {
     private final PasswordEncoder passwordEncoder;
     private final AuthoritiesRepository authorityRepository;
 
-
     public void registerUser(@Valid UserRegisterDto dto) {
         var user = buildUser(dto);
         user.setRoles(Set.of(getAuthority(UserRoles.USER)));
         user.setEnabled(false);
         userRepository.save(user);
+        log.info("Usuario registrado pendiente de aprobación: {}", user.getEmail());
     }
+
     public void registerAdmin(@Valid UserRegisterDto dto) {
         var user = buildUser(dto);
         user.setRoles(Set.of(getAuthority(UserRoles.ADMIN)));
-        user.setEnabled(true);
+        user.setEnabled(true); 
         userRepository.save(user);
     }
 
     private Authorities getAuthority(UserRoles role) {
-        return authorityRepository.findByAuthority(role).orElseThrow(() -> new ClientException("Rol no encontrado", HttpStatus.NOT_FOUND));
+        return authorityRepository.findByAuthority(role)
+                .orElseThrow(() -> new ClientException("Rol no encontrado", HttpStatus.NOT_FOUND));
     }
 
-   private void validateRegisterDto(@Valid UserRegisterDto dto) {
+    private void validateRegisterDto(@Valid UserRegisterDto dto) {
         if (userRepository.existsByUsername(dto.getUsername())) {
             throw new ClientException("El nombre de usuario ya se encuentra registrado", HttpStatus.BAD_REQUEST);
         }
@@ -56,12 +58,14 @@ public class UserService {
             throw new ClientException("Email ya se encuentra registrado", HttpStatus.BAD_REQUEST);
         }
         if (isPasswordInvalid(dto.getPassword())) {
-            throw new ClientException("La contraseña debe ser entre 8 a 20 digitos y contener al menos una letra mayuscula, minuscula, un digito y un caracter especial", HttpStatus.BAD_REQUEST);
+            throw new ClientException(
+                    "La contraseña debe ser entre 8 a 20 digitos y contener al menos una letra mayuscula, minuscula, un digito y un caracter especial",
+                    HttpStatus.BAD_REQUEST);
         }
         if (userRepository.existsByIdentification(dto.getIdentification())) {
             throw new ClientException("La identificación ya se encuentra registrada", HttpStatus.BAD_REQUEST);
         }
-   }
+    }
 
     private AppUser buildUser(@Valid UserRegisterDto dto) {
         validateRegisterDto(dto);
@@ -87,8 +91,7 @@ public class UserService {
                 new CharacterRule(EnglishCharacterData.LowerCase, 1),
                 new CharacterRule(EnglishCharacterData.Digit, 1),
                 new CharacterRule(EnglishCharacterData.Special, 1),
-                new WhitespaceRule()
-        ));
+                new WhitespaceRule()));
         RuleResult result = validator.validate(new PasswordData(password));
         return !result.isValid();
     }
