@@ -2,6 +2,9 @@ package com.app.municipio.modules.users.services;
 
 import java.util.List;
 
+import com.app.municipio.application.exceptions.ClientException;
+import com.app.municipio.modules.users.dto.WhoAmIDto;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
@@ -45,6 +48,27 @@ public class AdminService {
             usersRepository.delete(user);
             // Puden usar para Enviar email con request.rejectionReason()
         }
+    }
+    public WhoAmIDto getUserDetailsById(Long id) {
+        AppUser user = usersRepository.findById(id)
+                .orElseThrow(() -> new ClientException("Usuario no encontrado", HttpStatus.NOT_FOUND));
+        return mapToDto(user);
+    }
+
+    private WhoAmIDto mapToDto(AppUser user) {
+        var roles = user.getRoles().stream().map(role -> role.getAuthority().name()).toList();
+        return WhoAmIDto.builder()
+                .id(user.getId())
+                .name(user.getName())
+                .lastname(user.getLastname())
+                .email(user.getEmail())
+                .phone(user.getPhone())
+                .address(user.getAddress())
+                .username(user.getUsername())
+                .identification(user.getIdentification())
+                .enabled(user.isEnabled())
+                .roles(roles)
+                .build();
     }
 }
 

@@ -1,7 +1,7 @@
 package com.app.municipio.modules.users.controllers;
 
-import com.app.municipio.modules.users.dto.UserDetailsDto;
 import com.app.municipio.modules.users.dto.UserRegisterDto;
+import com.app.municipio.modules.users.dto.WhoAmIDto;
 import com.app.municipio.modules.users.services.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -99,29 +99,5 @@ public class UserController {
         return ResponseEntity.ok("Nuevo administrador creado exitosamente");
     }
 
-    @PreAuthorize("hasRole('ADMIN')")
-    @GetMapping("/{id}")
-    @Operation(
-            summary = "Get User By ID",
-            description = "Get user details by ID (admin only)",
-            tags = {"Users"},
-            responses = {
-                    @ApiResponse(
-                            responseCode = "200",
-                            description = "User found",
-                            content = @Content(
-                                    mediaType = "application/json",
-                                    schema = @Schema(implementation = UserDetailsDto.class)
-                            )
-                    ),
-                    @ApiResponse(
-                            responseCode = "404",
-                            description = "User not found",
-                            content = @Content(mediaType = "application/json")
-                    )
-            }
-    )
-    public ResponseEntity<UserDetailsDto> getUserById(@PathVariable Long id) {
-        return ResponseEntity.ok(service.getUserDetailsById(id));
-    }
+
 }

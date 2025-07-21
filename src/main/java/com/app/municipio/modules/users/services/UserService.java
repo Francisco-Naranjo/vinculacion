@@ -1,8 +1,8 @@
 package com.app.municipio.modules.users.services;
 
 import com.app.municipio.application.exceptions.ClientException;
-import com.app.municipio.modules.users.dto.UserDetailsDto;
 import com.app.municipio.modules.users.dto.UserRegisterDto;
+import com.app.municipio.modules.users.dto.WhoAmIDto;
 import com.app.municipio.modules.users.models.AppUser;
 import com.app.municipio.modules.users.models.Authorities;
 import com.app.municipio.modules.users.models.enums.UserRoles;
@@ -36,7 +36,6 @@ public class UserService {
         user.setRoles(Set.of(getAuthority(UserRoles.USER)));
         user.setEnabled(false);
         userRepository.save(user);
-        log.info("Usuario registrado pendiente de aprobación: {}", user.getEmail());
     }
 
     public void registerAdmin(@Valid UserRegisterDto dto) {
@@ -46,11 +45,6 @@ public class UserService {
         userRepository.save(user);
     }
 
-    public UserDetailsDto getUserDetailsById(Long id) {
-        AppUser user = userRepository.findById(id)
-                .orElseThrow(() -> new ClientException("Usuario no encontrado", HttpStatus.NOT_FOUND));
-        return convertToDto(user);
-    }
 
     private Authorities getAuthority(UserRoles role) {
         return authorityRepository.findByAuthority(role)
@@ -103,20 +97,4 @@ public class UserService {
         return !result.isValid();
     }
 
-    private UserDetailsDto convertToDto(AppUser user) {
-        return UserDetailsDto.builder()
-                .id(user.getId())
-                .name(user.getName())
-                .lastname(user.getLastname())
-                .email(user.getEmail())
-                .phone(user.getPhone())
-                .address(user.getAddress())
-                .username(user.getUsername())
-                .identification(user.getIdentification())
-                .enabled(user.isEnabled())
-                .roles(user.getRoles().stream()
-                        .map(role -> role.getAuthority().name())
-                        .collect(java.util.stream.Collectors.toSet()))
-                .build();
-    }
 }
