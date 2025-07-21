@@ -1,6 +1,9 @@
 package com.app.municipio.modules.users.repositories;
 
 import com.app.municipio.modules.users.models.AppUser;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
@@ -22,6 +25,5 @@ public interface UsersRepository extends JpaRepository<AppUser, Long> {
 
     boolean existsByIdentification(String identification);
     
-    List<AppUser> findByEnabled(boolean enabled);
-
+    Page<AppUser> findByEnabled(boolean enabled, Pageable pageable);
 }
