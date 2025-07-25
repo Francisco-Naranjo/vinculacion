@@ -1,5 +1,6 @@
 package com.app.municipio.application.exceptions;
 
+import jakarta.validation.ConstraintViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -40,5 +41,15 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiResponse> handleBadCredentialsException(BadCredentialsException ex) {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                 .body(new ApiResponse(false, ex.getMessage(), null));
+    }
+
+    @ExceptionHandler(ConstraintViolationException.class)
+    public ResponseEntity<ApiResponse> handleConstraintViolationException(ConstraintViolationException ex) {
+        StringBuilder errorMessage = new StringBuilder("Validation error: ");
+        ex.getConstraintViolations().forEach(violation ->
+                errorMessage.append(violation.getMessage()).append(" ")
+        );
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(new ApiResponse(false, errorMessage.toString().trim(), null));
     }
 }

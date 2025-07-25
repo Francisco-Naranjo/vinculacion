@@ -1,5 +1,6 @@
 package com.app.municipio.modules.users.dto;
 
+import com.app.municipio.modules.users.models.enums.IdTypes;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -22,6 +23,9 @@ public class UserRegisterDto {
     @Size(min = 2, max = 50)
     private String lastname;
 
+
+   private IdTypes idType;
+
     @NotBlank
     @NotNull
     @Size(min = 2, max = 15)
@@ -34,6 +38,7 @@ public class UserRegisterDto {
     @NotBlank
     @NotNull
     private String address;
+
 
     @NotBlank
     @NotNull

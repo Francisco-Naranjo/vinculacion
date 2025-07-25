@@ -1,5 +1,6 @@
 package com.app.municipio.modules.users.models;
 
+import com.app.municipio.modules.users.models.enums.IdTypes;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
@@ -61,9 +62,13 @@ public class AppUser implements UserDetails {
     )
     private Set<Authorities> roles = new HashSet<>();
 
+    @Column(name = "id_type", nullable = false)
+    private IdTypes idType;
+
     @Column(nullable = false, unique = true)
     @Size(min = 5, max = 20)
     private String identification;
+
 
     @Column(name = "is_enabled", nullable = false, columnDefinition = "BIT(1) DEFAULT 0") 
     private boolean enabled;

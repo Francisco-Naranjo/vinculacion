@@ -1,18 +1,20 @@
 package com.app.municipio.modules.users.controllers;
 
 import com.app.municipio.modules.users.dto.UserRegisterDto;
-import com.app.municipio.modules.users.dto.WhoAmIDto;
 import com.app.municipio.modules.users.services.UserService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequestMapping("/users")
@@ -21,42 +23,28 @@ import org.springframework.web.bind.annotation.*;
 public class UserController {
     private final UserService service;
 
+
     @PreAuthorize("permitAll()")
-    @PostMapping("/register")
+    @PostMapping(value = "/register", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(
-            summary = "Register",
-            description = "Register a new user",
-            tags = {"Users"},
-            requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(
-                    description = "User data to register",
-                    required = true,
-                    content = @Content(
-                            mediaType = "application/json",
-                            schema = @Schema(implementation = UserRegisterDto.class)
-                    )
-            ),
-            responses = {
-                    @ApiResponse(
-                            responseCode = "200",
-                            description = "User created successfully",
-                            content = @Content(
-                                    mediaType = "application/json",
-                                    schema = @Schema(implementation = UserRegisterDto.class)
-                            )
-                    ),
-                    @ApiResponse(
-                            responseCode = "400",
-                            description = "Error in the dto fields, non-compliance with validations",
-                            content = @Content(mediaType = "application/json")
-
-                    )
-
-            }
+            summary = "Register a new user",
+            description = "Register user with identity document and certificate (PDF/JPG/PNG, max 2MB each)",
+            tags = {"Users"}
     )
+    @ApiResponse(responseCode = "200", description = "User registered successfully")
+    @ApiResponse(responseCode = "400", description = "Validation error or invalid file")
+    @ApiResponse(responseCode = "500", description = "Server error")
     public ResponseEntity<String> register(
-            @RequestBody @Valid UserRegisterDto data
+            @Parameter(description = "User data")
+            @RequestPart @Valid UserRegisterDto data,
+
+            @Parameter(description = "Identity document (PDF/Image, max 2MB)")
+            @RequestPart MultipartFile identityDocument,
+
+            @Parameter(description = "Certificate (PDF/Image, max 2MB)")
+            @RequestPart MultipartFile certificate
     ) {
-        service.registerUser(data);
+        service.registerUser(data, identityDocument, certificate);
         return ResponseEntity.ok("Usuario creado exitosamente");
     }
 
