@@ -1,6 +1,9 @@
 package com.app.municipio.modules.users.controllers;
 
+import com.app.municipio.application.utils.ResponseEntityUtils;
 import com.app.municipio.modules.users.dto.UserRegisterDto;
+import com.app.municipio.modules.users.models.AppUser;
+import com.app.municipio.modules.users.services.DocumentsService;
 import com.app.municipio.modules.users.services.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -10,9 +13,11 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -22,6 +27,7 @@ import org.springframework.web.multipart.MultipartFile;
 @Tag(name = "Users", description = "Endpoints for controlling user operations")
 public class UserController {
     private final UserService service;
+    private final DocumentsService documentsService;
 
 
     @PreAuthorize("permitAll()")
@@ -29,11 +35,13 @@ public class UserController {
     @Operation(
             summary = "Register a new user",
             description = "Register user with identity document and certificate (PDF/JPG/PNG, max 2MB each)",
-            tags = {"Users"}
+            tags = {"Users"},
+            responses = {
+                    @ApiResponse(responseCode = "200", description = "User registered successfully"),
+                    @ApiResponse(responseCode = "400", description = "Validation error or invalid file"),
+                    @ApiResponse(responseCode = "500", description = "Server error")
+            }
     )
-    @ApiResponse(responseCode = "200", description = "User registered successfully")
-    @ApiResponse(responseCode = "400", description = "Validation error or invalid file")
-    @ApiResponse(responseCode = "500", description = "Server error")
     public ResponseEntity<String> register(
             @Parameter(description = "User data")
             @RequestPart @Valid UserRegisterDto data,
@@ -85,6 +93,38 @@ public class UserController {
     ) {
         service.registerAdmin(data);
         return ResponseEntity.ok("Nuevo administrador creado exitosamente");
+    }
+
+
+
+    @PreAuthorize("isAuthenticated()")
+    @GetMapping("/get-identity-document")
+    @Operation(
+            summary = "Get Identity Document",
+            description = "Retrieve the identity document of a user by their ID",
+            tags = {"Users"},
+            responses = {
+                    @ApiResponse(responseCode = "200", description = "Identity document retrieved successfully"),
+                    @ApiResponse(responseCode = "404", description = "User not found")
+            }
+    )
+    public ResponseEntity<ByteArrayResource> getIdentityDocument(@AuthenticationPrincipal AppUser user) {
+        return ResponseEntityUtils.inlineResource(documentsService.getIdentityDocumentFile(user.getId()));
+    }
+
+    @PreAuthorize("isAuthenticated()")
+    @GetMapping("/get-certificate")
+    @Operation(
+            summary = "Get Certificate",
+            description = "Retrieve the certificate of a user by their ID",
+            tags = {"Users"},
+            responses = {
+                    @ApiResponse(responseCode = "200", description = "Certificate retrieved successfully"),
+                    @ApiResponse(responseCode = "404", description = "User not found")
+            }
+    )
+    public ResponseEntity<ByteArrayResource> getCertificate(@AuthenticationPrincipal AppUser user) {
+        return ResponseEntityUtils.resource(documentsService.getCertificateFile(user.getId()));
     }
 
 

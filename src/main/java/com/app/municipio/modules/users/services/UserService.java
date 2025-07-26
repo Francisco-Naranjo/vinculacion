@@ -1,6 +1,5 @@
 package com.app.municipio.modules.users.services;
 
-import com.app.municipio.application.cloudinary.CloudinaryService;
 import com.app.municipio.application.cloudinary.UploadFileInfo;
 import com.app.municipio.application.exceptions.ClientException;
 import com.app.municipio.application.validations.annotation.FileSize;
@@ -10,14 +9,13 @@ import com.app.municipio.modules.users.models.AppUser;
 import com.app.municipio.modules.users.models.Authorities;
 import com.app.municipio.modules.users.models.Certificates;
 import com.app.municipio.modules.users.models.IdentityDocuments;
+import com.app.municipio.modules.users.models.enums.IdTypes;
 import com.app.municipio.modules.users.models.enums.UserRoles;
 import com.app.municipio.modules.users.repositories.AuthoritiesRepository;
 import com.app.municipio.modules.users.repositories.CertificatesRepository;
 import com.app.municipio.modules.users.repositories.UserDocumentsRepository;
 import com.app.municipio.modules.users.repositories.UsersRepository;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotNull;
-import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
 import org.passay.*;
@@ -28,7 +26,6 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.IOException;
 import java.util.*;
 
 @Log4j2
@@ -40,7 +37,7 @@ public class UserService {
     private final UsersRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final AuthoritiesRepository authorityRepository;
-    private final CloudinaryService cloudinaryService;
+    private final DocumentsService documentsService;
     private final UserDocumentsRepository userDocumentsRepository;
     private final CertificatesRepository certificatesRepository;
 
@@ -56,7 +53,7 @@ public class UserService {
             @FileSize(max = 2, unit = FileSize.Unit.MB)
             MultipartFile certificate
     ) {
-        var userDocuments = uploadUserDocuments(identityDocument, certificate);
+        var userDocuments = documentsService.uploadUserDocuments(identityDocument, certificate);
         try{
         var user = buildUser(dto);
         user.setRoles(Set.of(getAuthority(UserRoles.USER)));
@@ -67,7 +64,7 @@ public class UserService {
         certificatesRepository.save(buildCertificate(userDocuments.get(1), user));
         } catch (Exception e) {
             log.error("Error al registrar el usuario: {}", e.getMessage());
-            rollback(userDocuments);
+            documentsService.rollback(userDocuments);
             throw new ClientException("Error al registrar el usuario", HttpStatus.INTERNAL_SERVER_ERROR);
 
         }
@@ -100,6 +97,9 @@ public class UserService {
         }
         if (userRepository.existsByIdentification(dto.getIdentification())) {
             throw new ClientException("La identificación ya se encuentra registrada", HttpStatus.BAD_REQUEST);
+        }
+        if(dto.getIdType()!= IdTypes.PASSAPORTE && !validateEcuadorianId(dto.getIdentification())) {
+            throw new ClientException("El número de cédula proporcionado no es válido", HttpStatus.BAD_REQUEST);
         }
     }
 
@@ -152,45 +152,64 @@ public class UserService {
     }
 
 
-    private List<UploadFileInfo> uploadUserDocuments(
-            MultipartFile identityDocument,
-            MultipartFile certificate
-    ) {
-        var filesToUpload = List.of(
-                Map.entry(identityDocument, "identificaciones"),
-                Map.entry(certificate, "certificados")
-        );
 
-        List<UploadFileInfo> results = new ArrayList<>();
 
-        for (var fileEntry : filesToUpload) {
-            try {
-                var uploadData = cloudinaryService.uploadFile(fileEntry.getKey(), fileEntry.getValue());
-                results.add(UploadFileInfo.builder()
-                        .secureUrl(uploadData.get(0))
-                        .publicId(uploadData.get(1))
-                        .resourceType(uploadData.get(2))
-                        .build());
-            } catch (IOException e) {
-                log.error("Error al subir el archivo {}: {}", fileEntry.getKey().getOriginalFilename(), e.getMessage());
-                rollback(results);
-                throw new ClientException("Error al subir los archivos de identificación", HttpStatus.INTERNAL_SERVER_ERROR);
-            }
+    private static boolean validateEcuadorianId(String idNumber) {
+        // Check if it's null or empty
+        if (idNumber == null || idNumber.trim().isEmpty()) {
+            return false;
         }
 
-        return results;
-    }
+        // Remove spaces and hyphens if present
+        idNumber = idNumber.replaceAll("[\\s-]", "");
 
-
-
-    public void rollback(@NotNull List<UploadFileInfo> savedFiles) {
-        for (UploadFileInfo file : savedFiles) {
-            try {
-                cloudinaryService.deleteFile(file.getPublicId(), file.getResourceType());
-            } catch (IOException e) {
-                log.error("Error al eliminar el archivo {}: {}", file, e.getMessage());
-            }
+        // Check if it has exactly 10 digits
+        if (idNumber.length() != 10) {
+            return false;
         }
+
+        // Check if all characters are digits
+        if (!idNumber.matches("\\d{10}")) {
+            return false;
+        }
+
+        // Convert to integer array
+        int[] digits = new int[10];
+        for (int i = 0; i < 10; i++) {
+            digits[i] = Character.getNumericValue(idNumber.charAt(i));
+        }
+
+        // Check if first two digits correspond to a valid province (01-24)
+        int province = digits[0] * 10 + digits[1];
+        if (province < 1 || province > 24) {
+            return false;
+        }
+
+        // Check if third digit is less than 6 (for natural persons)
+        if (digits[2] >= 6) {
+            return false;
+        }
+
+        // Apply validation algorithm (modulo 10)
+        int sum = 0;
+        int[] coefficients = {2, 1, 2, 1, 2, 1, 2, 1, 2};
+
+        for (int i = 0; i < 9; i++) {
+            int value = digits[i] * coefficients[i];
+            if (value >= 10) {
+                value = value - 9; // If greater or equal to 10, subtract 9
+            }
+            sum += value;
+        }
+
+        // Calculate check digit
+        int checkDigit = 10 - (sum % 10);
+        if (checkDigit == 10) {
+            checkDigit = 0;
+        }
+
+        // Compare with the last digit of the ID
+        return checkDigit == digits[9];
     }
 
 }

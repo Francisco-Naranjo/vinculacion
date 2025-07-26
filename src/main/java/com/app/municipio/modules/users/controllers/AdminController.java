@@ -1,14 +1,18 @@
 package com.app.municipio.modules.users.controllers;
 
-import java.util.List;
-
 import com.app.municipio.application.exceptions.ClientException;
+import com.app.municipio.application.utils.ResponseEntityUtils;
 import com.app.municipio.modules.users.dto.WhoAmIDto;
+import com.app.municipio.modules.users.models.AppUser;
+import com.app.municipio.modules.users.services.DocumentsService;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
+import org.springframework.core.io.ByteArrayResource;
 import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -35,6 +39,7 @@ import lombok.RequiredArgsConstructor;
 @Tag(name = "Admin", description = "Endpoints for controlling admin operations")
 public class AdminController {
         private final AdminService service;
+        private final DocumentsService documentsService;
 
         @Operation(summary = "Listar usuarios pendientes", description = "Obtiene todos los usuarios con estado 'pendiente de aprobación' (paginado)", tags = {
                         "Admin" }, responses = {
@@ -89,4 +94,70 @@ public class AdminController {
         public ResponseEntity<WhoAmIDto> getUserById(@PathVariable Long id) {
                 return ResponseEntity.ok(service.getUserDetailsById(id));
         }
+
+        @GetMapping("/get-user-identity-document")
+        @Operation(
+                summary = "Get User Identity Document",
+                description = "Retrieves the identity document file uploaded by a specific user (Admin only)",
+                tags = {"Admin"},
+                responses = {
+                        @ApiResponse(
+                                responseCode = "200",
+                                description = "Identity document retrieved successfully",
+                                content = @Content(
+                                        mediaType = "application/octet-stream",
+                                        schema = @Schema(type = "string", format = "binary")
+                                )
+                        ),
+                        @ApiResponse(
+                                responseCode = "404",
+                                description = "User not found or document not available",
+                                content = @Content(mediaType = "application/json")
+                        ),
+                        @ApiResponse(
+                                responseCode = "403",
+                                description = "Access denied - Admin role required",
+                                content = @Content(mediaType = "application/json")
+                        )
+                }
+        )
+        public ResponseEntity<ByteArrayResource> getIdentityDocument(
+                @Parameter(description = "ID of the user whose document is requested", required = true)
+                @RequestParam Long userId
+        ) {
+                return ResponseEntityUtils.resource(documentsService.getIdentityDocumentFile(userId));
+        }
+
+        @GetMapping("/get-user-certificate")
+        @Operation(
+                summary = "Get User Certificate",
+                description = "Retrieves the certificate file uploaded by the authenticated user",
+                tags = {"User Documents"},
+                responses = {
+                        @ApiResponse(
+                                responseCode = "200",
+                                description = "Certificate retrieved successfully",
+                                content = @Content(
+                                        mediaType = "application/octet-stream",
+                                        schema = @Schema(type = "string", format = "binary")
+                                )
+                        ),
+                        @ApiResponse(
+                                responseCode = "404",
+                                description = "Certificate not found for the user",
+                                content = @Content(mediaType = "application/json")
+                        ),
+                        @ApiResponse(
+                                responseCode = "401",
+                                description = "Authentication required",
+                                content = @Content(mediaType = "application/json")
+                        )
+                }
+        )
+        public ResponseEntity<ByteArrayResource> getCertificate(
+                @Parameter(hidden = true) @AuthenticationPrincipal AppUser user
+        ) {
+                return ResponseEntityUtils.resource(documentsService.getCertificateFile(user.getId()));
+        }
+
 }

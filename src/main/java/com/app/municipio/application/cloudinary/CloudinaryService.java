@@ -80,8 +80,6 @@ public class CloudinaryService {
      * @throws IOException si ocurre un error durante la descarga
      */
     public byte[] downloadFile(String secureUrl) throws IOException {
-        log.info("Iniciando descarga de archivo desde URL: {}", secureUrl);
-
         try {
             URI uri = URI.create(secureUrl);
             URL url = uri.toURL();
@@ -103,10 +101,8 @@ public class CloudinaryService {
             }
 
         } catch (IOException e) {
-            log.error("Error al descargar archivo desde {}: {}", secureUrl, e.getMessage(), e);
             throw new IOException("Error al descargar el archivo desde Cloudinary: " + e.getMessage(), e);
         } catch (IllegalArgumentException e) {
-            log.error("URL inválida: {}", secureUrl, e);
             throw new IOException("URL inválida: " + secureUrl, e);
         }
     }
@@ -118,19 +114,13 @@ public class CloudinaryService {
      * @return URL segura del archivo
      */
     public String getSecureUrl(String publicId, String resourceType) {
-        log.info("Obteniendo URL segura para publicId: {} con resourceType: {}", publicId, resourceType);
-
         try {
-            String secureUrl = cloudinary.url()
+            return cloudinary.url()
                     .resourceType(resourceType != null ? resourceType : IMAGE_RESOURCE_TYPE)
                     .secure(true)
                     .generate(publicId);
 
-            log.info("URL segura generada: {}", secureUrl);
-            return secureUrl;
-
         } catch (Exception e) {
-            log.error("Error al generar URL segura para {}: {}", publicId, e.getMessage(), e);
             throw new ClientException("Error al generar la URL segura: " + e.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
