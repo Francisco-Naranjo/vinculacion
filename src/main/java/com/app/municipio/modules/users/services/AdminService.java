@@ -18,6 +18,8 @@ import com.app.municipio.modules.users.dto.Request.UserApprovalRequest;
 import com.app.municipio.modules.users.dto.Responses.PendingUserResponse;
 import com.app.municipio.modules.users.models.AppUser;
 import com.app.municipio.modules.users.repositories.UsersRepository;
+import com.app.municipio.utils.EmailMessages;
+import com.app.municipio.utils.EmailService;
 
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.transaction.Transactional;
@@ -31,6 +33,7 @@ import lombok.extern.log4j.Log4j2;
 @RequiredArgsConstructor
 public class AdminService {
     private final UsersRepository usersRepository;
+    private final EmailService emailService;
 
      public Page<PendingUserResponse> getPendingUsers(int page, int size) {
         Pageable pageable = PageRequest.of(page, size);
@@ -44,19 +47,31 @@ public class AdminService {
         ));
     }
     public void processUserApproval(UserApprovalRequest request) {
-    AppUser user = usersRepository.findById(request.userId())
-        .orElseThrow(() -> new EntityNotFoundException("User not found"));
-    if (user.isEnabled()) {
-        throw new ClientException("Solo se pueden procesar usuarios pendientes", HttpStatus.BAD_REQUEST);
-    }
+        AppUser user = usersRepository.findById(request.userId())
+                .orElseThrow(() -> new EntityNotFoundException("User not found"));
+        if (user.isEnabled()) {
+            throw new ClientException("Solo se pueden procesar usuarios pendientes", HttpStatus.BAD_REQUEST);
+        }
 
-    if (request.approve()) {
-        user.setEnabled(true);
-        usersRepository.save(user);
-    } else {
-        usersRepository.delete(user);
+        if (request.approve()) {
+            user.setEnabled(true);
+            usersRepository.save(user);
+
+            emailService.sendEmail(
+                    user.getEmail(),
+                    EmailMessages.getStatusSubject("Aprobada"),
+                    EmailMessages.getApprovalMessage(user.getName())
+            );
+            
+        } else {
+            usersRepository.delete(user);
+            emailService.sendEmail(
+                    user.getEmail(),
+                    EmailMessages.getStatusSubject("Rechazada"),
+                    EmailMessages.getRejectionMessage(user.getName())
+            );
+        }
     }
-}
     public WhoAmIDto getUserDetailsById(Long id) {
         AppUser user = usersRepository.findById(id)
                 .orElseThrow(() -> new ClientException("Usuario no encontrado", HttpStatus.NOT_FOUND));

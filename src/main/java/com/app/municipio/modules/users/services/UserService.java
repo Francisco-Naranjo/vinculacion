@@ -15,6 +15,9 @@ import com.app.municipio.modules.users.repositories.AuthoritiesRepository;
 import com.app.municipio.modules.users.repositories.CertificatesRepository;
 import com.app.municipio.modules.users.repositories.UserDocumentsRepository;
 import com.app.municipio.modules.users.repositories.UsersRepository;
+import com.app.municipio.utils.EmailMessages;
+import com.app.municipio.utils.EmailService;
+
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
@@ -40,33 +43,34 @@ public class UserService {
     private final DocumentsService documentsService;
     private final UserDocumentsRepository userDocumentsRepository;
     private final CertificatesRepository certificatesRepository;
+    private final EmailService emailService;
 
     public void registerUser(
-            @Valid
-            UserRegisterDto dto,
-
-            @FileType({"pdf", "jpg", "jpeg", "png"})
-            @FileSize(max = 2, unit = FileSize.Unit.MB)
-            MultipartFile identityDocument,
-
-            @FileType({"pdf", "jpg", "jpeg", "png"})
-            @FileSize(max = 2, unit = FileSize.Unit.MB)
-            MultipartFile certificate
-    ) {
+            @Valid UserRegisterDto dto,
+            @FileType({ "pdf", "jpg", "jpeg",
+                    "png" }) @FileSize(max = 2, unit = FileSize.Unit.MB) MultipartFile identityDocument,
+            @FileType({ "pdf", "jpg", "jpeg",
+                    "png" }) @FileSize(max = 2, unit = FileSize.Unit.MB) MultipartFile certificate) {
         var userDocuments = documentsService.uploadUserDocuments(identityDocument, certificate);
-        try{
-        var user = buildUser(dto);
-        user.setRoles(Set.of(getAuthority(UserRoles.USER)));
-        user.setEnabled(false);
-        userRepository.save(user);
+        try {
+            var user = buildUser(dto);
+            user.setRoles(Set.of(getAuthority(UserRoles.USER)));
+            user.setEnabled(false);
+            userRepository.save(user);
 
-        userDocumentsRepository.save(buildIdentityDocument(userDocuments.getFirst(), user));
-        certificatesRepository.save(buildCertificate(userDocuments.get(1), user));
+            userDocumentsRepository.save(buildIdentityDocument(userDocuments.getFirst(), user));
+            certificatesRepository.save(buildCertificate(userDocuments.get(1), user));
+
+            // Enviar correo de forma asíncrona
+            emailService.sendEmail(
+                    user.getEmail(),
+                    EmailMessages.getRegistrationReceivedSubject(),
+                    EmailMessages.getRegistrationReceivedMessage(user.getName()));
+
         } catch (Exception e) {
             log.error("Error al registrar el usuario: {}", e.getMessage());
             documentsService.rollback(userDocuments);
             throw new ClientException("Error al registrar el usuario", HttpStatus.INTERNAL_SERVER_ERROR);
-
         }
     }
 
@@ -76,7 +80,6 @@ public class UserService {
         user.setEnabled(true);
         userRepository.save(user);
     }
-
 
     private Authorities getAuthority(UserRoles role) {
         return authorityRepository.findByAuthority(role)
@@ -98,7 +101,7 @@ public class UserService {
         if (userRepository.existsByIdentification(dto.getIdentification())) {
             throw new ClientException("La identificación ya se encuentra registrada", HttpStatus.BAD_REQUEST);
         }
-        if(dto.getIdType()!= IdTypes.PASSAPORTE && !validateEcuadorianId(dto.getIdentification())) {
+        if (dto.getIdType() != IdTypes.PASSAPORTE && !validateEcuadorianId(dto.getIdentification())) {
             throw new ClientException("El número de cédula proporcionado no es válido", HttpStatus.BAD_REQUEST);
         }
     }
@@ -134,7 +137,7 @@ public class UserService {
     }
 
     private IdentityDocuments buildIdentityDocument(UploadFileInfo fileInfo, AppUser appUser) {
-        return  IdentityDocuments.builder()
+        return IdentityDocuments.builder()
                 .personalIdUrl(fileInfo.getSecureUrl())
                 .publicId(fileInfo.getPublicId())
                 .fileType(fileInfo.getResourceType())
@@ -150,9 +153,6 @@ public class UserService {
                 .appUser(appUser)
                 .build();
     }
-
-
-
 
     private static boolean validateEcuadorianId(String idNumber) {
         // Check if it's null or empty
@@ -192,7 +192,7 @@ public class UserService {
 
         // Apply validation algorithm (modulo 10)
         int sum = 0;
-        int[] coefficients = {2, 1, 2, 1, 2, 1, 2, 1, 2};
+        int[] coefficients = { 2, 1, 2, 1, 2, 1, 2, 1, 2 };
 
         for (int i = 0; i < 9; i++) {
             int value = digits[i] * coefficients[i];
