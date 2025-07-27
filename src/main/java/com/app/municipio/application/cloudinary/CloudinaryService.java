@@ -26,6 +26,7 @@ public class CloudinaryService {
     private final Cloudinary cloudinary;
 
     private static final String IMAGE_RESOURCE_TYPE = "image";
+    private static final String RAW_RESOURCE_TYPE = "raw";
 
     /**
      * Sube un archivo a Cloudinary
@@ -37,27 +38,88 @@ public class CloudinaryService {
     public List<String> uploadFile(MultipartFile file, String folder) throws IOException {
         ArrayList<String> data = new ArrayList<>();
         try {
+            // Detectar el tipo de archivo basado en content type y extensión
+            String detectedResourceType = detectResourceType(file);
+
             Map<String, Object> uploadParams = ObjectUtils.asMap(
-                    "resource_type", "auto",
+                    "resource_type", detectedResourceType,
                     "folder", folder != null ? folder : "uploads",
                     "use_filename", true,
                     "unique_filename", true,
                     "overwrite", false
             );
 
+            // Para archivos PDF (raw), agregar configuración para hacerlos públicos
+            if (RAW_RESOURCE_TYPE.equals(detectedResourceType)) {
+                uploadParams.put("access_mode", "public");
+                uploadParams.put("type", "upload");
+            }
+
             Map<String, Object> uploadResult = cloudinary.uploader().upload(file.getBytes(), uploadParams);
 
             String secureUrl = (String) uploadResult.get("secure_url");
             String publicId = (String) uploadResult.get("public_id");
-            String resourceType = (String) uploadResult.get("resource_type");
+
+            // Usar el tipo detectado en lugar del retornado por Cloudinary
             data.add(secureUrl);
             data.add(publicId);
-            data.add(resourceType);
+            data.add(detectedResourceType); // Usar nuestro tipo detectado
+
             return data;
 
         } catch (IOException e) {
             throw new IOException("Error al subir el archivo a Cloudinary: " + e.getMessage(), e);
         }
+    }
+
+    /**
+     * Detecta el tipo de recurso basado en el content type y extensión del archivo
+     * @param file archivo a analizar
+     * @return tipo de recurso para Cloudinary ("image" o "raw")
+     */
+    private String detectResourceType(MultipartFile file) {
+        String contentType = file.getContentType();
+        String originalFilename = file.getOriginalFilename();
+
+        // Verificar por content type
+        if (contentType != null) {
+            if (contentType.equals("application/pdf")) {
+                return RAW_RESOURCE_TYPE;
+            }
+            if (contentType.startsWith("image/")) {
+                return IMAGE_RESOURCE_TYPE;
+            }
+        }
+
+        // Verificar por extensión como fallback
+        if (originalFilename != null) {
+            String extension = getFileExtension(originalFilename).toLowerCase();
+            if (".pdf".equals(extension)) {
+                return RAW_RESOURCE_TYPE;
+            }
+            if (extension.matches("\\.(jpg|jpeg|png|gif|bmp|webp)")) {
+                return IMAGE_RESOURCE_TYPE;
+            }
+        }
+
+        // Por defecto, asumir que es imagen
+        return IMAGE_RESOURCE_TYPE;
+    }
+
+    /**
+     * Extrae la extensión del nombre de archivo
+     * @param filename nombre del archivo
+     * @return extensión con punto incluido (ej: ".pdf", ".jpg")
+     */
+    private String getFileExtension(String filename) {
+        if (filename == null || filename.isEmpty()) {
+            return "";
+        }
+        int lastDotIndex = filename.lastIndexOf('.');
+        if (lastDotIndex == -1 || lastDotIndex == filename.length() - 1) {
+            return "";
+        }
+        return filename.substring(lastDotIndex);
     }
 
     /**
@@ -137,7 +199,7 @@ public class CloudinaryService {
      * @return URL segura del PDF
      */
     public String getSecureUrlForPdf(String publicId) {
-        return getSecureUrl(publicId, "raw");
+        return getSecureUrl(publicId, RAW_RESOURCE_TYPE);
     }
 
     /**

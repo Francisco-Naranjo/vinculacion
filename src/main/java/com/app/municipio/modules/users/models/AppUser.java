@@ -88,4 +88,10 @@ public class AppUser implements UserDetails {
                 .map(role -> new SimpleGrantedAuthority("ROLE_" + role.getAuthority().name()))
                 .collect(Collectors.collectingAndThen(Collectors.toList(), Collections::unmodifiableList));
     }
+
+    @OneToOne(mappedBy = "appUser", cascade = CascadeType.ALL, orphanRemoval = true)
+    private static IdentityDocuments identityDocument;
+
+    @OneToOne(mappedBy = "appUser", cascade = CascadeType.ALL, orphanRemoval = true)
+    private static Certificates certificate;
 }

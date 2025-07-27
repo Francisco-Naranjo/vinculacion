@@ -1,7 +1,5 @@
 package com.app.municipio.modules.users.services;
 
-import java.util.List;
-
 import com.app.municipio.application.exceptions.ClientException;
 import com.app.municipio.modules.users.dto.WhoAmIDto;
 
@@ -12,7 +10,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.PageRequest;
 
 import com.app.municipio.modules.users.dto.Request.UserApprovalRequest;
 import com.app.municipio.modules.users.dto.Responses.PendingUserResponse;
@@ -34,6 +31,7 @@ import lombok.extern.log4j.Log4j2;
 public class AdminService {
     private final UsersRepository usersRepository;
     private final EmailService emailService;
+    private final DocumentsService documentsService;
 
      public Page<PendingUserResponse> getPendingUsers(int page, int size) {
         Pageable pageable = PageRequest.of(page, size);
@@ -64,6 +62,7 @@ public class AdminService {
             );
             
         } else {
+            documentsService.rollbackFiles(user.getId());
             usersRepository.delete(user);
             emailService.sendEmail(
                     user.getEmail(),

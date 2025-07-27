@@ -26,7 +26,7 @@ public class IdentityDocuments {
     @Column
     private String publicId;
 
-    @OneToOne
+    @OneToOne(cascade = CascadeType.ALL, orphanRemoval = true)
     @JoinColumn(name = "app_user_id", referencedColumnName = "id")
     private AppUser appUser;
 }

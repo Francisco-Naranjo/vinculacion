@@ -51,6 +51,7 @@ public class UserService {
                     "png" }) @FileSize(max = 2, unit = FileSize.Unit.MB) MultipartFile identityDocument,
             @FileType({ "pdf", "jpg", "jpeg",
                     "png" }) @FileSize(max = 2, unit = FileSize.Unit.MB) MultipartFile certificate) {
+        validateRegisterDto(dto);
         var userDocuments = documentsService.uploadUserDocuments(identityDocument, certificate);
         try {
             var user = buildUser(dto);
@@ -68,7 +69,6 @@ public class UserService {
                     EmailMessages.getRegistrationReceivedMessage(user.getName()));
 
         } catch (Exception e) {
-            log.error("Error al registrar el usuario: {}", e.getMessage());
             documentsService.rollback(userDocuments);
             throw new ClientException("Error al registrar el usuario", HttpStatus.INTERNAL_SERVER_ERROR);
         }
@@ -107,7 +107,6 @@ public class UserService {
     }
 
     private AppUser buildUser(@Valid UserRegisterDto dto) {
-        validateRegisterDto(dto);
         return AppUser.builder()
                 .username(dto.getUsername())
                 .password(passwordEncoder.encode(dto.getPassword()))

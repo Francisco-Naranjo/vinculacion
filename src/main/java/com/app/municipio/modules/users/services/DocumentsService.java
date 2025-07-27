@@ -117,6 +117,30 @@ public class DocumentsService {
         };
     }
 
+    private UploadFileInfo getCertificate(Long userId) {
+        return certificatesRepository.findByAppUserId(userId)
+                .map(cert -> UploadFileInfo.builder()
+                        .secureUrl(cert.getCertificatesUrl())
+                        .publicId(cert.getPublicId())
+                        .resourceType(cert.getFileType())
+                        .build())
+                .orElseThrow(() -> new ClientException("Certificado no encontrado", HttpStatus.NOT_FOUND));
+    }
+    private UploadFileInfo getIdentity(Long userId) {
+        return userDocumentsRepository.findByAppUserId(userId)
+                .map(doc -> UploadFileInfo.builder()
+                        .secureUrl(doc.getPersonalIdUrl())
+                        .publicId(doc.getPublicId())
+                        .resourceType(doc.getFileType())
+                        .build())
+                .orElseThrow(() -> new ClientException("Documento de identidad no encontrado", HttpStatus.NOT_FOUND));
+    }
+
+    public void rollbackFiles(Long userId) {
+        List<UploadFileInfo> savedFiles = List.of(getIdentity(userId), getCertificate(userId));
+        rollback(savedFiles);
+    }
+
     public void rollback(@NotNull List<UploadFileInfo> savedFiles) {
         for (UploadFileInfo file : savedFiles) {
             try {
