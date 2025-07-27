@@ -35,7 +35,6 @@ public class CloudinaryService {
      * @throws IOException si ocurre un error durante la subida
      */
     public List<String> uploadFile(MultipartFile file, String folder) throws IOException {
-        log.info("Iniciando subida de archivo: {} a la carpeta: {}", file.getOriginalFilename(), folder);
         ArrayList<String> data = new ArrayList<>();
         try {
             Map<String, Object> uploadParams = ObjectUtils.asMap(
@@ -51,14 +50,12 @@ public class CloudinaryService {
             String secureUrl = (String) uploadResult.get("secure_url");
             String publicId = (String) uploadResult.get("public_id");
             String resourceType = (String) uploadResult.get("resource_type");
-            log.info("Archivo subido exitosamente. URL: {}, Public ID: {}", secureUrl, publicId);
             data.add(secureUrl);
             data.add(publicId);
             data.add(resourceType);
             return data;
 
         } catch (IOException e) {
-            log.error("Error al subir archivo: {}", e.getMessage(), e);
             throw new IOException("Error al subir el archivo a Cloudinary: " + e.getMessage(), e);
         }
     }
@@ -151,8 +148,6 @@ public class CloudinaryService {
      * @throws IOException si ocurre un error durante la eliminación
      */
     public Map<String, Object> deleteFile(String publicId, String resourceType) throws IOException {
-        log.info("Eliminando archivo con publicId: {} y resourceType: {}", publicId, resourceType);
-
         try {
             Map<String, Object> deleteParams = ObjectUtils.asMap(
                     "resource_type", resourceType != null ? resourceType : IMAGE_RESOURCE_TYPE
@@ -164,7 +159,6 @@ public class CloudinaryService {
             return result;
 
         } catch (IOException e) {
-            log.error("Error al eliminar archivo {}: {}", publicId, e.getMessage(), e);
             throw new IOException("Error al eliminar el archivo de Cloudinary: " + e.getMessage(), e);
         }
     }

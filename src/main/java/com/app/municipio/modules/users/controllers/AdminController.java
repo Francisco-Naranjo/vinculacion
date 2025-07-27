@@ -132,7 +132,7 @@ public class AdminController {
         @Operation(
                 summary = "Get User Certificate",
                 description = "Retrieves the certificate file uploaded by the authenticated user",
-                tags = {"User Documents"},
+                tags = {"Admin"},
                 responses = {
                         @ApiResponse(
                                 responseCode = "200",
