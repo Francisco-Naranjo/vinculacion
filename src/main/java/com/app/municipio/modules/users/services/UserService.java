@@ -4,6 +4,7 @@ import com.app.municipio.application.cloudinary.UploadFileInfo;
 import com.app.municipio.application.exceptions.ClientException;
 import com.app.municipio.application.validations.annotation.FileSize;
 import com.app.municipio.application.validations.annotation.FileType;
+import com.app.municipio.modules.users.dto.UpdateUserDto;
 import com.app.municipio.modules.users.dto.UserRegisterDto;
 import com.app.municipio.modules.users.models.AppUser;
 import com.app.municipio.modules.users.models.Authorities;
@@ -47,10 +48,14 @@ public class UserService {
 
     public void registerUser(
             @Valid UserRegisterDto dto,
-            @FileType({ "pdf", "jpg", "jpeg",
-                    "png" }) @FileSize(max = 2, unit = FileSize.Unit.MB) MultipartFile identityDocument,
-            @FileType({ "pdf", "jpg", "jpeg",
-                    "png" }) @FileSize(max = 2, unit = FileSize.Unit.MB) MultipartFile certificate) {
+            @FileType({ "pdf", "jpg", "jpeg","png" })
+            @FileSize(max = 2, unit = FileSize.Unit.MB)
+            MultipartFile identityDocument,
+
+            @FileType({ "pdf", "jpg", "jpeg","png" })
+            @FileSize(max = 2, unit = FileSize.Unit.MB)
+            MultipartFile certificate
+    ) {
         validateRegisterDto(dto);
         var userDocuments = documentsService.uploadUserDocuments(identityDocument, certificate);
         try {
@@ -101,7 +106,7 @@ public class UserService {
         if (userRepository.existsByIdentification(dto.getIdentification())) {
             throw new ClientException("La identificación ya se encuentra registrada", HttpStatus.BAD_REQUEST);
         }
-        if (dto.getIdType() != IdTypes.PASSAPORTE && !validateEcuadorianId(dto.getIdentification())) {
+        if (dto.getIdType() != IdTypes.PASAPORTE && !validateEcuadorianId(dto.getIdentification())) {
             throw new ClientException("El número de cédula proporcionado no es válido", HttpStatus.BAD_REQUEST);
         }
     }
@@ -209,6 +214,30 @@ public class UserService {
 
         // Compare with the last digit of the ID
         return checkDigit == digits[9];
+    }
+
+    public void updateUser(UpdateUserDto data, Long userId) {
+        var user = userRepository.findById(userId)
+                .orElseThrow(() -> new ClientException("Usuario no encontrado", HttpStatus.NOT_FOUND));
+
+        if (data.getEmail() != null && !data.getEmail().equals(user.getEmail())) {
+            if (userRepository.existsByEmail(data.getEmail())) {
+                throw new ClientException("El email ya se encuentra registrado", HttpStatus.BAD_REQUEST);
+            }
+            user.setEmail(data.getEmail());
+        }
+
+        if (data.getPhone() != null) {
+            user.setPhone(data.getPhone());
+        }
+
+        if (data.getAddress() != null) {
+            user.setAddress(data.getAddress());
+        }
+
+
+        userRepository.save(user);
+
     }
 
 }

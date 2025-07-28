@@ -6,7 +6,7 @@ import lombok.Getter;
 @Getter
 public enum IdTypes {
     CEDULA("cedula de identidad"),
-    PASSAPORTE("Pasaporte");
+    PASAPORTE("Pasaporte");
 
     private final String description;
 

@@ -1,6 +1,7 @@
 package com.app.municipio.modules.users.controllers;
 
 import com.app.municipio.application.utils.ResponseEntityUtils;
+import com.app.municipio.modules.users.dto.UpdateUserDto;
 import com.app.municipio.modules.users.dto.UserRegisterDto;
 import com.app.municipio.modules.users.models.AppUser;
 import com.app.municipio.modules.users.services.DocumentsService;
@@ -125,6 +126,35 @@ public class UserController {
     )
     public ResponseEntity<ByteArrayResource> getCertificate(@AuthenticationPrincipal AppUser user) {
         return ResponseEntityUtils.resource(documentsService.getCertificateFile(user.getId()));
+    }
+
+    @PreAuthorize("isAuthenticated()")
+    @PutMapping("/update-user")
+    @Operation(
+            summary = "Update User",
+            description = "Update user information",
+            tags = {"Users"},
+            requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(
+                    description = "User data to update",
+                    required = true,
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = UpdateUserDto.class)
+                    )
+            ),
+            responses = {
+                    @ApiResponse(responseCode = "200", description = "User updated successfully"),
+                    @ApiResponse(responseCode = "400", description = "Validation error or invalid file"),
+                    @ApiResponse(responseCode = "500", description = "Server error")
+            }
+    )
+    public ResponseEntity<String> updateUser(
+            @Parameter(description = "User data")
+            @RequestPart @Valid UpdateUserDto data,
+            @AuthenticationPrincipal AppUser user
+    ) {
+        service.updateUser(data, user.getId());
+        return ResponseEntity.ok("Usuario actualizado exitosamente");
     }
 
 
