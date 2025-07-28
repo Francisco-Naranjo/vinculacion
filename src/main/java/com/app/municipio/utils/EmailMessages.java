@@ -19,6 +19,14 @@ public class EmailMessages {
         return "Tu cuenta ha sido " + status.toLowerCase() + " - Plataforma Municipal";
     }
 
+    public static String getRecoveryPasswordSubject() {
+        return "Código de Seguridad - Plataforma Municipal";
+    }
+
+    public static String getPasswordChangeSubject() {
+        return "Actualización de datos - Plataforma Municipal";
+    }
+
     // Mensajes para aprobación de cuenta
     public static String getApprovalMessage(String userName) {
         return "Hola " + userName + ",\n\n" +
@@ -36,6 +44,31 @@ public class EmailMessages {
                "Atentamente,\nEl equipo del Municipio";
     }
 
+    public static String getRecoverOtpMessage(String username, String otp) {
+        return """
+               Hola %s,
+               
+               Te compartimos tu codigo de seguridad para tu proceso de recuperacion de claves.
+               
+               Tu codigo OTP es: %s.
+               
+               Atentamente,
+               
+               El equipo del Municipio
+               """.formatted(username, otp);
+    }
+    public static String getChangePasswordMessage(String username ) {
+        return """
+               Hola %s,
+               
+              Te comunicamos que tu clave ha sido modificada con éxito.
+               
+               Atentamente,
+               
+               El equipo del Municipio
+               """.formatted(username);
+    }
 
-   
+
+
 }
