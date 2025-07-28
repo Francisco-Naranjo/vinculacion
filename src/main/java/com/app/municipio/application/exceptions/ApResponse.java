@@ -3,12 +3,12 @@ package com.app.municipio.application.exceptions;
 import lombok.Data;
 
 @Data
-public class ApiResponse {
+public class ApResponse {
     private boolean success;
     private String message;
     private Object data;
 
-    public ApiResponse(boolean success, String message, Object data) {
+    public ApResponse(boolean success, String message, Object data) {
         this.success = success;
         this.message = message;
         this.data = data;

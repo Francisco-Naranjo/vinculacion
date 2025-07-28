@@ -128,7 +128,7 @@ public class UserService {
                 .build();
     }
 
-    private boolean isPasswordInvalid(String password) {
+    public boolean isPasswordInvalid(String password) {
         PasswordValidator validator = new PasswordValidator(Arrays.asList(
                 new LengthRule(8, 20),
                 new CharacterRule(EnglishCharacterData.UpperCase, 1),

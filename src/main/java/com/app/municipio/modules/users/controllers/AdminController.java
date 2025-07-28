@@ -1,6 +1,8 @@
 package com.app.municipio.modules.users.controllers;
 
+import com.app.municipio.application.exceptions.ApResponse;
 import com.app.municipio.application.exceptions.ClientException;
+import com.app.municipio.application.utils.Response;
 import com.app.municipio.application.utils.ResponseEntityUtils;
 import com.app.municipio.modules.users.dto.WhoAmIDto;
 import com.app.municipio.modules.users.models.AppUser;
@@ -60,12 +62,12 @@ public class AdminController {
                                         @ApiResponse(responseCode = "400", description = "El usuario ya está habilitado")
                         })
         @PostMapping("/approve/{userId}")
-        public ResponseEntity<String> approveUser(@PathVariable Long userId) {
+        public ResponseEntity<ApResponse> approveUser(@PathVariable Long userId) {
                 try {
                         service.processUserApproval(new UserApprovalRequest(userId, true, null));
-                        return ResponseEntity.ok("Usuario aprobado exitosamente");
+                        return Response.success("Usuario aprobado exitosamente");
                 } catch (ClientException e) {
-                        return ResponseEntity.status(e.getStatus()).body(e.getMessage());
+                        return Response.badRequest(e.getMessage());
                 }
         }
 
@@ -76,12 +78,12 @@ public class AdminController {
                                         @ApiResponse(responseCode = "400", description = "El usuario ya está habilitado")
                         })
         @DeleteMapping("/reject/{userId}")
-        public ResponseEntity<String> rejectUser(@PathVariable Long userId) {
+        public ResponseEntity<ApResponse> rejectUser(@PathVariable Long userId) {
                 try {
                         service.processUserApproval(new UserApprovalRequest(userId, false, null));
-                        return ResponseEntity.ok("Usuario rechazado exitosamente");
+                        return Response.success("Usuario rechazado exitosamente");
                 } catch (ClientException e) {
-                        return ResponseEntity.status(e.getStatus()).body(e.getMessage());
+                        return Response.badRequest(e.getMessage());
                 }
         }
 

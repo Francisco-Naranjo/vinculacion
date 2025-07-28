@@ -28,4 +28,8 @@ public class OtpRecovery {
     @Column(name = "otp")
     private String otp;
 
+    @Column
+    private boolean isOtpValidated = false;
+
+
 }

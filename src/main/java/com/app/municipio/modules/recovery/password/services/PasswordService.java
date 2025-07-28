@@ -10,17 +10,16 @@ import com.app.municipio.modules.recovery.password.models.OtpRecovery;
 import com.app.municipio.modules.recovery.password.repositories.OtpRecoveryRepository;
 import com.app.municipio.modules.users.models.AppUser;
 import com.app.municipio.modules.users.repositories.UsersRepository;
+import com.app.municipio.modules.users.services.UserService;
 import com.app.municipio.utils.EmailMessages;
 import com.app.municipio.utils.EmailService;
 import lombok.RequiredArgsConstructor;
-import org.passay.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.security.SecureRandom;
 import java.text.DecimalFormat;
-import java.util.Arrays;
 
 @Service
 @RequiredArgsConstructor
@@ -30,6 +29,7 @@ public class PasswordService {
     private final OtpRecoveryRepository otpRecoveryRepository;
     private final EmailService emailService;
     private final PasswordEncoder passwordEncoder;
+    private final UserService  userService;
 
     public CodeRecoveryResponse validateEmail(EmailRequest emailRequest) {
         return usersRepository.findByUsernameOrEmail(emailRequest.email())
@@ -54,13 +54,37 @@ public class PasswordService {
     }
 
     public UserResponse validateOtp(OtpRequest otpRequest) {
-        return  otpRecoveryRepository.findById(otpRequest.uuid())
-                .filter(otpRecovery -> otpRecovery.getOtp().equals(otpRequest.otp()))
-                .map(otpRecovery -> {
-                    otpRecoveryRepository.deleteById(otpRequest.uuid());
-                    return new UserResponse(otpRecovery.getAppUser().getId());
+        return otpRecoveryRepository.findById(otpRequest.uuid())
+                .filter(this::isOtpNotYetValidated)
+                .filter(otp -> isOtpCodeCorrect(otp, otpRequest.otp()))
+                .map(this::processValidOtp)
+                .map(otp -> new UserResponse(otp.getAppUser().getId()))
+                .orElseThrow(() -> determineValidationError(otpRequest));
+    }
+
+    private boolean isOtpNotYetValidated(OtpRecovery otp) {
+        return !otp.isOtpValidated();
+    }
+
+    private boolean isOtpCodeCorrect(OtpRecovery otp, String providedOtp) {
+        return otp.getOtp().equals(providedOtp);
+    }
+
+    private OtpRecovery processValidOtp(OtpRecovery otp) {
+        otp.setOtpValidated(true);
+        return otpRecoveryRepository.save(otp);
+    }
+
+    private ClientException determineValidationError(OtpRequest otpRequest) {
+        return otpRecoveryRepository.findById(otpRequest.uuid())
+                .map(otp -> {
+                    if (otp.isOtpValidated()) {
+                        return new ClientException("El código de recuperación ya ha sido utilizado", HttpStatus.BAD_REQUEST);
+                    } else {
+                        return new ClientException("Código de recuperación incorrecto", HttpStatus.BAD_REQUEST);
+                    }
                 })
-                .orElseThrow(() -> new ClientException("Otp Invalido", HttpStatus.BAD_REQUEST));
+                .orElse(new ClientException("Otp Invalido", HttpStatus.BAD_REQUEST));
     }
 
     public void changePassword(Long userId, ChangePasswordRequest passwordReq) {
@@ -81,7 +105,7 @@ public class PasswordService {
      * @return Registro de usuario con la nueva clave seteada
      */
     private AppUser validateParams(Long userId, ChangePasswordRequest changePasswordRequest) {
-        boolean isPasswordInvalid = isPasswordInvalid(changePasswordRequest.newPassword()  );
+        boolean isPasswordInvalid = userService.isPasswordInvalid(changePasswordRequest.newPassword()  );
 
         if (isPasswordInvalid) {
             throw new ClientException("Claves inseguras", HttpStatus.BAD_REQUEST);
@@ -90,27 +114,19 @@ public class PasswordService {
         var appUser = usersRepository.findById(userId)
                 .orElseThrow(() -> new ClientException("Usuario invalido", HttpStatus.NOT_FOUND));
 
+        var otpRecovery = otpRecoveryRepository.findByAppUser(appUser)
+                .orElseThrow(() -> new ClientException("Debe solicitar un código de recuperación antes de cambiar la clave", HttpStatus.BAD_REQUEST));
+
+        if (!otpRecovery.isOtpValidated()) {
+            throw new ClientException("Debe validar el codigo primero", HttpStatus.BAD_REQUEST);
+        }
+
+
         var encodedNewPassword = passwordEncoder.encode(changePasswordRequest.newPassword());
-//        boolean isPasswordEquals = encodedNewPassword.equals(appUser.getPassword());
-//
-//        if (isPasswordEquals) {
-//            throw new ClientException("La nueva clave no puede ser igual a la anterior", HttpStatus.BAD_REQUEST);
-//        }
 
         appUser.setPassword(encodedNewPassword);
+        otpRecoveryRepository.deleteById(otpRecovery.getUuid());
         return appUser;
-    }
-
-    private boolean isPasswordInvalid(String password) {
-        PasswordValidator validator = new PasswordValidator(Arrays.asList(
-                new LengthRule(8, 20),
-                new CharacterRule(EnglishCharacterData.UpperCase, 1),
-                new CharacterRule(EnglishCharacterData.LowerCase, 1),
-                new CharacterRule(EnglishCharacterData.Digit, 1),
-                new CharacterRule(EnglishCharacterData.Special, 1),
-                new WhitespaceRule()));
-        RuleResult result = validator.validate(new PasswordData(password));
-        return !result.isValid();
     }
 
 }

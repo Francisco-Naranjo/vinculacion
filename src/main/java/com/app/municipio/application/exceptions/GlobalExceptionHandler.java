@@ -12,44 +12,44 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
     @ExceptionHandler(ClientException.class)
-    public ResponseEntity<ApiResponse> handleCustomException(ClientException ex) {
+    public ResponseEntity<ApResponse> handleCustomException(ClientException ex) {
         return ResponseEntity.status(ex.getStatus())
-                .body(new ApiResponse(false, ex.getMessage(), null));
+                .body(new ApResponse(false, ex.getMessage(), null));
     }
 
     @ExceptionHandler(Exception.class)
-    public ResponseEntity<ApiResponse> handleGenericException(Exception ex) {
+    public ResponseEntity<ApResponse> handleGenericException(Exception ex) {
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(new ApiResponse(false, "Internal server error: " + ex.getMessage(), null));
+                .body(new ApResponse(false, "Internal server error: " + ex.getMessage(), null));
     }
 
     @ExceptionHandler(AuthorizationDeniedException.class)
-    public ResponseEntity<ApiResponse> handleAuthorizationDeniedException(AuthorizationDeniedException ex) {
+    public ResponseEntity<ApResponse> handleAuthorizationDeniedException(AuthorizationDeniedException ex) {
         return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                .body(new ApiResponse(false, "You do not have permissions to perform this action: " + ex.getMessage(), null));
+                .body(new ApResponse(false, "You do not have permissions to perform this action: " + ex.getMessage(), null));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<ApiResponse> handleMethodArgumentNotValidException(MethodArgumentNotValidException ex) {
+    public ResponseEntity<ApResponse> handleMethodArgumentNotValidException(MethodArgumentNotValidException ex) {
         StringBuilder errorMessage = new StringBuilder("Error in the request body. ");
         ex.getBindingResult().getFieldErrors().forEach(error -> errorMessage.append(String.format("Field ‘%s’ with value ‘%s’ is invalid.", error.getField(), error.getRejectedValue())));
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                .body(new ApiResponse(false, errorMessage.toString(), null));
+                .body(new ApResponse(false, errorMessage.toString(), null));
     }
 
     @ExceptionHandler(BadCredentialsException.class)
-    public ResponseEntity<ApiResponse> handleBadCredentialsException(BadCredentialsException ex) {
+    public ResponseEntity<ApResponse> handleBadCredentialsException(BadCredentialsException ex) {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                .body(new ApiResponse(false, ex.getMessage(), null));
+                .body(new ApResponse(false, ex.getMessage(), null));
     }
 
     @ExceptionHandler(ConstraintViolationException.class)
-    public ResponseEntity<ApiResponse> handleConstraintViolationException(ConstraintViolationException ex) {
+    public ResponseEntity<ApResponse> handleConstraintViolationException(ConstraintViolationException ex) {
         StringBuilder errorMessage = new StringBuilder("Validation error: ");
         ex.getConstraintViolations().forEach(violation ->
                 errorMessage.append(violation.getMessage()).append(" ")
         );
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                .body(new ApiResponse(false, errorMessage.toString().trim(), null));
+                .body(new ApResponse(false, errorMessage.toString().trim(), null));
     }
 }

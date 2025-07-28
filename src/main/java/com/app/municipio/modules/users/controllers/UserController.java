@@ -1,5 +1,7 @@
 package com.app.municipio.modules.users.controllers;
 
+import com.app.municipio.application.exceptions.ApResponse;
+import com.app.municipio.application.utils.Response;
 import com.app.municipio.application.utils.ResponseEntityUtils;
 import com.app.municipio.modules.users.dto.UpdateUserDto;
 import com.app.municipio.modules.users.dto.UserRegisterDto;
@@ -43,7 +45,7 @@ public class UserController {
                     @ApiResponse(responseCode = "500", description = "Server error")
             }
     )
-    public ResponseEntity<String> register(
+    public ResponseEntity<ApResponse> register(
             @Parameter(description = "User data")
             @RequestPart @Valid UserRegisterDto data,
 
@@ -54,7 +56,7 @@ public class UserController {
             @RequestPart MultipartFile certificate
     ) {
         service.registerUser(data, identityDocument, certificate);
-        return ResponseEntity.ok("Usuario creado exitosamente");
+        return Response.success("Usuario creado exitosamente");
     }
 
     @PreAuthorize("hasRole('ADMIN')")
@@ -89,11 +91,11 @@ public class UserController {
 
             }
     )
-    public ResponseEntity<String> createNewAdmin(
+    public ResponseEntity<ApResponse> createNewAdmin(
             @RequestBody UserRegisterDto data
     ) {
         service.registerAdmin(data);
-        return ResponseEntity.ok("Nuevo administrador creado exitosamente");
+        return Response.success("Nuevo administrador creado exitosamente");
     }
 
 
@@ -148,13 +150,13 @@ public class UserController {
                     @ApiResponse(responseCode = "500", description = "Server error")
             }
     )
-    public ResponseEntity<String> updateUser(
+    public ResponseEntity<ApResponse> updateUser(
             @Parameter(description = "User data")
             @RequestPart @Valid UpdateUserDto data,
             @AuthenticationPrincipal AppUser user
     ) {
         service.updateUser(data, user.getId());
-        return ResponseEntity.ok("Usuario actualizado exitosamente");
+        return Response.success("Usuario actualizado exitosamente");
     }
 
 
