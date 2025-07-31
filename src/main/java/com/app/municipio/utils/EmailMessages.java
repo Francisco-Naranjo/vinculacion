@@ -30,10 +30,12 @@ public class EmailMessages {
     // Mensajes para aprobación de cuenta
     public static String getApprovalMessage(String userName) {
         return "Hola " + userName + ",\n\n" +
-               "Nos complace informarte que tu solicitud de registro en la plataforma del Municipio ha sido aprobada.\n\n" +
-               "Ahora puedes iniciar sesión con tus credenciales y acceder a todos los servicios disponibles.\n\n" +
-               "Si tienes alguna dificultad para acceder, por favor contáctanos.\n\n" +
-               "Atentamente,\nEl equipo del Municipio";
+                "Nos complace informarte que tu solicitud de registro en la plataforma del Municipio ha sido aprobada.\n\n" +
+                "Para completar tu registro, por favor sube el documento adjunto firmado a la plataforma a la brevedad.\n\n" +
+                "Una vez recibido y verificado el documento firmado, podrás acceder al registro de tu empresa.\n\n" +
+                "Si tienes alguna dificultad para realizar esta acción, por favor contáctanos.\n\n" +
+                "Atentamente,\nEl equipo del Municipio";
+
     }
 
 
