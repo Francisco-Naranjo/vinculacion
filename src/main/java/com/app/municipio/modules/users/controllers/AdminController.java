@@ -176,7 +176,7 @@ public class AdminController {
                 }
         )
         public ResponseEntity<ByteArrayResource> reviewSignedDocument(@RequestParam Long userId) {
-                var file = signedDocumentsService.getSignedDocumentFile(userId); // usa el método ya existente
+                var file = signedDocumentsService.getSignedDocumentFile(userId); // usa el metodo ya existente
                 return ResponseEntityUtils.resource(file); // ya usas esta utilidad en otros métodos
         }
         @PostMapping("/signed-documents/review")
