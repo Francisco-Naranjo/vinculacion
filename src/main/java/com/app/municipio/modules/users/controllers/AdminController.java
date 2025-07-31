@@ -7,6 +7,7 @@ import com.app.municipio.application.utils.ResponseEntityUtils;
 import com.app.municipio.modules.users.dto.WhoAmIDto;
 import com.app.municipio.modules.users.models.AppUser;
 import com.app.municipio.modules.users.services.DocumentsService;
+import com.app.municipio.modules.users.services.SignedDocumentsService;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
@@ -42,6 +43,7 @@ import lombok.RequiredArgsConstructor;
 public class AdminController {
         private final AdminService service;
         private final DocumentsService documentsService;
+        private final SignedDocumentsService signedDocumentsService;
 
         @Operation(summary = "Listar usuarios pendientes", description = "Obtiene todos los usuarios con estado 'pendiente de aprobación' (paginado)", tags = {
                         "Admin" }, responses = {
@@ -156,10 +158,40 @@ public class AdminController {
                         )
                 }
         )
+
         public ResponseEntity<ByteArrayResource> getCertificate(
                 @Parameter(hidden = true) @AuthenticationPrincipal AppUser user
         ) {
                 return ResponseEntityUtils.resource(documentsService.getCertificateFile(user.getId()));
+        }
+        @GetMapping("/signed-documents/review")
+        @Operation(
+                summary = "Ver documento firmado del usuario",
+                description = "Permite al administrador visualizar o descargar el documento firmado de un usuario",
+                tags = {"Admin"},
+                responses = {
+                        @ApiResponse(responseCode = "200", description = "Documento firmado obtenido exitosamente"),
+                        @ApiResponse(responseCode = "404", description = "Documento no encontrado"),
+                        @ApiResponse(responseCode = "403", description = "Solo admins pueden acceder")
+                }
+        )
+        public ResponseEntity<ByteArrayResource> reviewSignedDocument(@RequestParam Long userId) {
+                var file = signedDocumentsService.getSignedDocumentFile(userId); // usa el método ya existente
+                return ResponseEntityUtils.resource(file); // ya usas esta utilidad en otros métodos
+        }
+        @PostMapping("/signed-documents/review")
+        @Operation(summary = "Revisar documento firmado (aprobar o rechazar)", description = "Permite al admin aprobar o rechazar un documento firmado de un usuario", tags = { "Admin" })
+        public ResponseEntity<ApResponse> reviewSignedDocument(
+                @RequestParam Long userId,
+                @RequestParam Boolean approved
+        ) {
+                try {
+                        signedDocumentsService.reviewSignedDocument(userId, approved);
+                        String msg = approved ? "Documento firmado aprobado correctamente" : "Documento firmado rechazado correctamente";
+                        return Response.success(msg);
+                } catch (ClientException e) {
+                        return Response.badRequest(e.getMessage());
+                }
         }
 
 }

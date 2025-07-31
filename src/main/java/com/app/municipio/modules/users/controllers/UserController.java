@@ -7,6 +7,7 @@ import com.app.municipio.modules.users.dto.UpdateUserDto;
 import com.app.municipio.modules.users.dto.UserRegisterDto;
 import com.app.municipio.modules.users.models.AppUser;
 import com.app.municipio.modules.users.services.DocumentsService;
+import com.app.municipio.modules.users.services.SignedDocumentsService;
 import com.app.municipio.modules.users.services.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -31,6 +32,7 @@ import org.springframework.web.multipart.MultipartFile;
 public class UserController {
     private final UserService service;
     private final DocumentsService documentsService;
+    private final SignedDocumentsService signedDocumentsService;
 
 
     @PreAuthorize("permitAll()")
@@ -150,6 +152,7 @@ public class UserController {
                     @ApiResponse(responseCode = "500", description = "Server error")
             }
     )
+
     public ResponseEntity<ApResponse> updateUser(
             @Parameter(description = "User data")
             @RequestPart @Valid UpdateUserDto data,
@@ -157,6 +160,29 @@ public class UserController {
     ) {
         service.updateUser(data, user.getId());
         return Response.success("Usuario actualizado exitosamente");
+    }
+    @PreAuthorize("isAuthenticated()")
+    @PostMapping(value = "/upload-signed-document", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Operation(
+            summary = "Upload signed document",
+            description = "Allow to user upload signed document (PDF/Image, max 2MB).",
+            tags = {"Users"},
+            responses = {
+                    @ApiResponse(responseCode = "200", description = "Signed Document uploaded successfully"),
+                    @ApiResponse(responseCode = "400", description = "Validation error or invalid file"),
+                    @ApiResponse(responseCode = "500", description = "Server error")
+            }
+    )
+    public ResponseEntity<ApResponse> uploadSignedDocument(
+            @Parameter(description = "Signed Document")
+            @RequestPart MultipartFile signedDocument,
+
+            @AuthenticationPrincipal AppUser user
+    ) {
+
+        signedDocumentsService.uploadSignedDocument(user.getId(), signedDocument);
+
+        return Response.success("Signed Document uploaded successfully");
     }
 
 

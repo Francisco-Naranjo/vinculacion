@@ -55,10 +55,16 @@ public class AdminService {
             user.setEnabled(true);
             usersRepository.save(user);
 
-            emailService.sendEmail(
+            // Ruta y nombre del PDF estático
+            String filePath = "static/aprobado.pdf";
+            String fileName = "aprobado.pdf";
+
+            emailService.sendEmailWithAttachment(
                     user.getEmail(),
                     EmailMessages.getStatusSubject("Aprobada"),
-                    EmailMessages.getApprovalMessage(user.getName())
+                    EmailMessages.getApprovalMessage(user.getName()),
+                    filePath,
+                    fileName
             );
             
         } else {

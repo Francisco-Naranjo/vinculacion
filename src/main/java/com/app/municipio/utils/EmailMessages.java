@@ -36,6 +36,7 @@ public class EmailMessages {
                "Atentamente,\nEl equipo del Municipio";
     }
 
+
     // Mensajes para rechazo de cuenta
     public static String getRejectionMessage(String userName) {
         return "Hola " + userName + ",\n\n" +
@@ -68,7 +69,24 @@ public class EmailMessages {
                El equipo del Municipio
                """.formatted(username);
     }
-
-
+    // Mensajes para aprobación de Documentos firmados
+    public static String getApprovalSignedMessage(String userName) {
+        return "Hola " + userName + ",\n\n" +
+                "Nos complace informarte que tu documentación ha sido revisada y aprobada por nuestro equipo.\n\n" +
+                "Ya puedes acceder a todas las funcionalidades disponibles en la plataforma, incluyendo el registro de tu empresa.\n\n" +
+                "Si tienes alguna dificultad o necesitas asistencia, no dudes en contactarnos.\n\n" +
+                "Atentamente,\n" +
+                "El equipo del Municipio";
+    }
+    // Mensajes para rechazo de Documentos firmados
+    public static String getRejectionSignedMessage(String userName) {
+        return "Hola " + userName + ",\n\n" +
+                "Lamentamos informarte que tu documentación firmada ha sido rechazada tras el proceso de validación.\n\n" +
+                "Esto puede deberse a que el archivo enviado no cumple con los requisitos establecidos o está incompleto.\n\n" +
+                "Te invitamos a revisar los documentos y subir nuevamente una versión válida desde tu perfil en la plataforma.\n\n" +
+                "Si tienes preguntas o necesitas asistencia, no dudes en contactarnos.\n\n" +
+                "Atentamente,\n" +
+                "El equipo del Municipio";
+    }
 
 }
