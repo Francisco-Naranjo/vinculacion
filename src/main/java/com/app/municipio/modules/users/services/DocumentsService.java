@@ -5,13 +5,13 @@ import com.app.municipio.application.cloudinary.UploadFileInfo;
 import com.app.municipio.application.exceptions.ClientException;
 import com.app.municipio.application.utils.FileInfo;
 import com.app.municipio.modules.users.repositories.CertificatesRepository;
+import com.app.municipio.modules.users.repositories.SignedDocumentsRepository;
 import com.app.municipio.modules.users.repositories.UserDocumentsRepository;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
@@ -21,13 +21,13 @@ import java.util.Map;
 
 
 @RequiredArgsConstructor
-@Transactional
 @Service
 @Log4j2
 public class DocumentsService {
     private final CertificatesRepository certificatesRepository;
     private final UserDocumentsRepository userDocumentsRepository;
     private final CloudinaryService cloudinaryService;
+    private final SignedDocumentsRepository signedDocumentsRepository;
 
 
     public List<UploadFileInfo> uploadUserDocuments(
@@ -66,7 +66,7 @@ public class DocumentsService {
             byte[] fileContent = cloudinaryService.downloadFile(document.getPersonalIdUrl());
 
             String contentType = determineContentType(document.getFileType());
-            String filename = generateFilename(userId, document.getFileType());
+            String filename = generateFilename(userId, document.getFileType(), "documento_identidad_");
 
             return FileInfo.of(filename, contentType, fileContent);
 
@@ -83,7 +83,7 @@ public class DocumentsService {
             byte[] fileContent = cloudinaryService.downloadFile(certificate.getCertificatesUrl());
 
             String contentType = determineContentType(certificate.getFileType());
-            String filename = generateCertificateFilename(userId, certificate.getFileType());
+            String filename = generateFilename(userId, certificate.getFileType(), "certificado_");
 
             return FileInfo.of(filename, contentType, fileContent);
 
@@ -100,14 +100,9 @@ public class DocumentsService {
         };
     }
 
-    private String generateFilename(Long userId, String resourceType) {
+    private String generateFilename(Long userId, String resourceType, String prefix) {
         String extension = getFileExtension(resourceType);
-        return "documento_identidad_" + userId + extension;
-    }
-
-    private String generateCertificateFilename(Long userId, String resourceType) {
-        String extension = getFileExtension(resourceType);
-        return "certificado_" + userId + extension;
+        return prefix + userId + extension;
     }
 
     private String getFileExtension(String resourceType) {
@@ -147,8 +142,60 @@ public class DocumentsService {
             try {
                 cloudinaryService.deleteFile(file.getPublicId(), file.getResourceType());
             } catch (IOException e) {
-                log.error("Error al eliminar el archivo {}: {}", file, e.getMessage());
+                log.error("Error al eliminar el archivos {}: {}", file, e.getMessage());
             }
         }
     }
+
+    public void rollback(@NotNull UploadFileInfo file) {
+        try {
+            cloudinaryService.deleteFile(file.getPublicId(), file.getResourceType());
+        } catch (IOException e) {
+            log.error("Error al eliminar el archivo {}: {}", file, e.getMessage());
+        }
+    }
+
+
+    /**
+     * Sube el documento firmado de un usuario y guarda info en base de datos.
+     *
+     * @param file documento firmado (PDF o imagen)
+     * @return UploadFileInfo con info del archivo subido
+     */
+    public UploadFileInfo uploadFileSignedDocument(MultipartFile file) {
+        try {
+            List<String> uploadResult = cloudinaryService.uploadFile(file, "documentos-firmados");
+            return UploadFileInfo.builder()
+                    .secureUrl(uploadResult.get(0))
+                    .publicId(uploadResult.get(1))
+                    .resourceType(uploadResult.get(2))
+                    .build();
+
+        } catch (IOException e) {
+            log.error("Error al subir documento firmado: {}", e.getMessage());
+            throw new ClientException("No se pudo subir el documento firmado", HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    /**
+     * Obtiene el documento firmado de un usuario
+     */
+    public FileInfo getSignedDocumentFile(Long userId) {
+        try {
+            var signedDoc = signedDocumentsRepository.findByAppUserId(userId)
+                    .orElseThrow(() -> new ClientException("Documento firmado no encontrado", HttpStatus.NOT_FOUND));
+
+            byte[] content = cloudinaryService.downloadFile(signedDoc.getSignedUrl());
+
+            String contentType = determineContentType(signedDoc.getFileType());
+            String filename = generateFilename(userId, signedDoc.getFileType(), "documento_firmado_");
+
+            return FileInfo.of(filename, contentType, content);
+
+        } catch (IOException e) {
+            throw new ClientException("Error al obtener el documento firmado", HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
+
+
 }

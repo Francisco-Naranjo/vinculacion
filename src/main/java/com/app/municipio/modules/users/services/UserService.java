@@ -6,16 +6,10 @@ import com.app.municipio.application.validations.annotation.FileSize;
 import com.app.municipio.application.validations.annotation.FileType;
 import com.app.municipio.modules.users.dto.UpdateUserDto;
 import com.app.municipio.modules.users.dto.UserRegisterDto;
-import com.app.municipio.modules.users.models.AppUser;
-import com.app.municipio.modules.users.models.Authorities;
-import com.app.municipio.modules.users.models.Certificates;
-import com.app.municipio.modules.users.models.IdentityDocuments;
+import com.app.municipio.modules.users.models.*;
 import com.app.municipio.modules.users.models.enums.IdTypes;
 import com.app.municipio.modules.users.models.enums.UserRoles;
-import com.app.municipio.modules.users.repositories.AuthoritiesRepository;
-import com.app.municipio.modules.users.repositories.CertificatesRepository;
-import com.app.municipio.modules.users.repositories.UserDocumentsRepository;
-import com.app.municipio.modules.users.repositories.UsersRepository;
+import com.app.municipio.modules.users.repositories.*;
 import com.app.municipio.utils.EmailMessages;
 import com.app.municipio.utils.EmailService;
 
@@ -45,6 +39,7 @@ public class UserService {
     private final UserDocumentsRepository userDocumentsRepository;
     private final CertificatesRepository certificatesRepository;
     private final EmailService emailService;
+    private final SignedDocumentsRepository signedDocumentsRepository;
 
     public void registerUser(
             @Valid UserRegisterDto dto,
@@ -240,4 +235,64 @@ public class UserService {
 
     }
 
+    public void uploadSignedDocument(Long userId, @FileType({ "pdf", "jpg", "jpeg","png" }) @FileSize(max = 2, unit = FileSize.Unit.MB) MultipartFile file) {
+        if (isSignedDocumentUploaded(userId)) {
+            throw new ClientException("El usuario ya tiene un documento firmado subido", HttpStatus.BAD_REQUEST);
+        }
+
+        var user = userRepository.findById(userId)
+                .orElseThrow(() -> new ClientException("Usuario no encontrado", HttpStatus.NOT_FOUND));
+
+        UploadFileInfo fileInfo = documentsService.uploadFileSignedDocument(file);
+        try {
+            var signedDocument = buildSignedDocument(fileInfo, user);
+            signedDocumentsRepository.save(signedDocument);
+        } catch (Exception e) {
+           documentsService.rollback(fileInfo);
+            throw new ClientException("No se pudo subir el documento firmado", HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    private SignedDocuments buildSignedDocument(UploadFileInfo fileInfo, AppUser appUser) {
+        return SignedDocuments.builder()
+                .signedUrl(fileInfo.getSecureUrl())
+                .publicId(fileInfo.getPublicId())
+                .fileType(fileInfo.getResourceType())
+                .appUser(appUser)
+                .build();
+    }
+
+    public boolean isSignedDocumentUploaded(Long userId) {
+        return signedDocumentsRepository.existsByAppUserId(userId);
+    }
+
+    public void reviewSignedDocument(Long userId, boolean approved) {
+        AppUser user = userRepository.findById(userId)
+                .orElseThrow(() -> new ClientException("Usuario no encontrado", HttpStatus.NOT_FOUND));
+
+        SignedDocuments signedDoc = signedDocumentsRepository.findByAppUserId(userId)
+                .orElseThrow(() -> new ClientException("Documento firmado no encontrado", HttpStatus.NOT_FOUND));
+
+        var fileInfo = UploadFileInfo.builder()
+                .secureUrl(signedDoc.getSignedUrl())
+                .publicId(signedDoc.getPublicId())
+                .resourceType(signedDoc.getFileType())
+                .build();
+
+        if (approved) {
+            user.setDocumentsComplete(true);
+            userRepository.save(user);
+            // Enviar correo de aprobación
+            String subject = EmailMessages.getStatusSubject("Aprobada");
+            String body = EmailMessages.getApprovalSignedMessage(user.getName());
+            emailService.sendEmail(user.getEmail(), subject, body);
+        } else {
+           documentsService.rollback(fileInfo);
+            signedDoc.setAppUser(null);
+            signedDocumentsRepository.delete(signedDoc);
+            String subject = EmailMessages.getStatusSubject("Rechazada");
+            String body = EmailMessages.getRejectionSignedMessage(user.getName());
+            emailService.sendEmail(user.getEmail(), subject, body);
+        }
+    }
 }

@@ -9,4 +9,6 @@ import java.util.Optional;
 @Repository
 public interface SignedDocumentsRepository extends JpaRepository<SignedDocuments, Long> {
     Optional<SignedDocuments> findByAppUserId(Long appUserId);
+
+    boolean existsByAppUserId(Long userId);
 }

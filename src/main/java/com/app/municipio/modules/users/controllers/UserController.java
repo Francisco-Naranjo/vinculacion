@@ -7,7 +7,6 @@ import com.app.municipio.modules.users.dto.UpdateUserDto;
 import com.app.municipio.modules.users.dto.UserRegisterDto;
 import com.app.municipio.modules.users.models.AppUser;
 import com.app.municipio.modules.users.services.DocumentsService;
-import com.app.municipio.modules.users.services.SignedDocumentsService;
 import com.app.municipio.modules.users.services.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -32,7 +31,6 @@ import org.springframework.web.multipart.MultipartFile;
 public class UserController {
     private final UserService service;
     private final DocumentsService documentsService;
-    private final SignedDocumentsService signedDocumentsService;
 
 
     @PreAuthorize("permitAll()")
@@ -161,6 +159,7 @@ public class UserController {
         service.updateUser(data, user.getId());
         return Response.success("Usuario actualizado exitosamente");
     }
+
     @PreAuthorize("isAuthenticated()")
     @PostMapping(value = "/upload-signed-document", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(
@@ -180,9 +179,40 @@ public class UserController {
             @AuthenticationPrincipal AppUser user
     ) {
 
-        signedDocumentsService.uploadSignedDocument(user.getId(), signedDocument);
+        service.uploadSignedDocument(user.getId(), signedDocument);
 
         return Response.success("Signed Document uploaded successfully");
+    }
+
+    @PreAuthorize("isAuthenticated()")
+    @GetMapping ("/get-signed-document")
+    @Operation(
+            summary = "Get signed document",
+            description = "Retrieve the signed document of a user by their ID",
+            tags = {"Users"},
+            responses = {
+                    @ApiResponse(responseCode = "200", description = "Signed Document retrieved successfully"),
+                    @ApiResponse(responseCode = "404", description = "Signed Document not found")
+            }
+    )
+    public ResponseEntity<ByteArrayResource> getSignedDocument(@AuthenticationPrincipal AppUser user) {
+        return ResponseEntityUtils.resource(documentsService.getSignedDocumentFile(user.getId()));
+    }
+
+    @PreAuthorize("isAuthenticated()")
+    @GetMapping("/is-signed-document-uploaded")
+    @Operation(
+            summary = "Check if signed document is uploaded",
+            description = "Check if the signed document has been uploaded by the user",
+            tags = {"Users"},
+            responses = {
+                    @ApiResponse(responseCode = "200", description = "Signed Document status retrieved successfully"),
+                    @ApiResponse(responseCode = "404", description = "Signed Document not found")
+            }
+    )
+    public ResponseEntity<Boolean> isSignedDocumentUploaded(@AuthenticationPrincipal AppUser user) {
+        boolean isUploaded = service.isSignedDocumentUploaded(user.getId());
+        return ResponseEntity.ok(isUploaded);
     }
 
 
