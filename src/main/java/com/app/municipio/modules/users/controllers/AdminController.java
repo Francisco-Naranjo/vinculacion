@@ -29,7 +29,7 @@ import com.app.municipio.modules.users.dto.Responses.PendingUserResponse;
 import com.app.municipio.modules.users.services.AdminService;
 
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.media.ArraySchema;
+
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
