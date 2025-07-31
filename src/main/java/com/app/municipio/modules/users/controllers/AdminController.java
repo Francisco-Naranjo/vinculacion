@@ -5,16 +5,13 @@ import com.app.municipio.application.exceptions.ClientException;
 import com.app.municipio.application.utils.Response;
 import com.app.municipio.application.utils.ResponseEntityUtils;
 import com.app.municipio.modules.users.dto.WhoAmIDto;
-import com.app.municipio.modules.users.models.AppUser;
 import com.app.municipio.modules.users.services.DocumentsService;
-import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -28,7 +25,6 @@ import com.app.municipio.modules.users.dto.Responses.PendingUserResponse;
 import com.app.municipio.modules.users.services.AdminService;
 
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
