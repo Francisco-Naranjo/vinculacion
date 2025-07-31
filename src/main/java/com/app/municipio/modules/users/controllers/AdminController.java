@@ -124,7 +124,6 @@ public class AdminController {
                 }
         )
         public ResponseEntity<ByteArrayResource> getIdentityDocument(
-                @Parameter(description = "ID of the user whose document is requested", required = true)
                 @RequestParam Long userId
         ) {
                 return ResponseEntityUtils.resource(documentsService.getIdentityDocumentFile(userId));
@@ -157,9 +156,9 @@ public class AdminController {
                 }
         )
         public ResponseEntity<ByteArrayResource> getCertificate(
-                @Parameter(hidden = true) @AuthenticationPrincipal AppUser user
+                @RequestParam Long userId
         ) {
-                return ResponseEntityUtils.resource(documentsService.getCertificateFile(user.getId()));
+                return ResponseEntityUtils.resource(documentsService.getCertificateFile(userId));
         }
 
 }
