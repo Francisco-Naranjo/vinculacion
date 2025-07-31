@@ -6,6 +6,8 @@ import com.app.municipio.application.utils.Response;
 import com.app.municipio.application.utils.ResponseEntityUtils;
 import com.app.municipio.modules.users.dto.WhoAmIDto;
 import com.app.municipio.modules.users.services.DocumentsService;
+import com.app.municipio.modules.users.services.UserService;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
 import org.springframework.core.io.ByteArrayResource;
@@ -25,6 +27,7 @@ import com.app.municipio.modules.users.dto.Responses.PendingUserResponse;
 import com.app.municipio.modules.users.services.AdminService;
 
 import io.swagger.v3.oas.annotations.Operation;
+
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -38,6 +41,7 @@ import lombok.RequiredArgsConstructor;
 public class AdminController {
         private final AdminService service;
         private final DocumentsService documentsService;
+        private final UserService userService;
 
         @Operation(summary = "Listar usuarios pendientes", description = "Obtiene todos los usuarios con estado 'pendiente de aprobación' (paginado)", tags = {
                         "Admin" }, responses = {
@@ -122,7 +126,7 @@ public class AdminController {
         public ResponseEntity<ByteArrayResource> getIdentityDocument(
                 @RequestParam Long userId
         ) {
-                return ResponseEntityUtils.resource(documentsService.getIdentityDocumentFile(userId));
+                return ResponseEntityUtils.inlineResource(documentsService.getIdentityDocumentFile(userId));
         }
 
         @GetMapping("/get-user-certificate")
@@ -151,10 +155,42 @@ public class AdminController {
                         )
                 }
         )
+
         public ResponseEntity<ByteArrayResource> getCertificate(
                 @RequestParam Long userId
         ) {
                 return ResponseEntityUtils.resource(documentsService.getCertificateFile(userId));
+        }
+
+        @GetMapping("/get-signed-document")
+        @Operation(
+                summary = "Ver documento firmado del usuario",
+                description = "Permite al administrador visualizar o descargar el documento firmado de un usuario",
+                tags = {"Admin"},
+                responses = {
+                        @ApiResponse(responseCode = "200", description = "Documento firmado obtenido exitosamente"),
+                        @ApiResponse(responseCode = "404", description = "Documento no encontrado"),
+                        @ApiResponse(responseCode = "403", description = "Solo admins pueden acceder")
+                }
+        )
+        public ResponseEntity<ByteArrayResource> reviewSignedDocument(@RequestParam Long userId) {
+                var file = documentsService.getSignedDocumentFile(userId);
+                return ResponseEntityUtils.resource(file);
+        }
+
+        @PostMapping("/review-signed-document")
+        @Operation(summary = "Revisar documento firmado (aprobar o rechazar)", description = "Permite al admin aprobar o rechazar un documento firmado de un usuario", tags = { "Admin" })
+        public ResponseEntity<ApResponse> reviewSignedDocument(
+                @RequestParam Long userId,
+                @RequestParam Boolean approved
+        ) {
+                try {
+                        userService.reviewSignedDocument(userId, approved);
+                        String msg = approved ? "Documento firmado aprobado correctamente" : "Documento firmado rechazado correctamente";
+                        return Response.success(msg);
+                } catch (ClientException e) {
+                        return Response.badRequest(e.getMessage());
+                }
         }
 
 }

@@ -82,6 +82,9 @@ public class AppUser implements UserDetails {
     @Column(name = "is_credentials_non_expired", nullable = false)
     private boolean credentialsNonExpired;
 
+    @Column(name = "is_documents_complete", nullable = false, columnDefinition = "BIT(1) DEFAULT 0")
+    private boolean isDocumentsComplete;
+
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
         return roles.stream()
@@ -94,4 +97,7 @@ public class AppUser implements UserDetails {
 
     @OneToOne(mappedBy = "appUser", cascade = CascadeType.ALL, orphanRemoval = true)
     private static Certificates certificate;
+
+
+
 }
