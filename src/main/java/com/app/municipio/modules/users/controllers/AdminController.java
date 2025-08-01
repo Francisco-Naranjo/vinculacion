@@ -178,19 +178,4 @@ public class AdminController {
                 return ResponseEntityUtils.resource(file);
         }
 
-        @PostMapping("/review-signed-document")
-        @Operation(summary = "Revisar documento firmado (aprobar o rechazar)", description = "Permite al admin aprobar o rechazar un documento firmado de un usuario", tags = { "Admin" })
-        public ResponseEntity<ApResponse> reviewSignedDocument(
-                @RequestParam Long userId,
-                @RequestParam Boolean approved
-        ) {
-                try {
-                        userService.reviewSignedDocument(userId, approved);
-                        String msg = approved ? "Documento firmado aprobado correctamente" : "Documento firmado rechazado correctamente";
-                        return Response.success(msg);
-                } catch (ClientException e) {
-                        return Response.badRequest(e.getMessage());
-                }
-        }
-
 }

@@ -49,10 +49,14 @@ public class UserService {
 
             @FileType({ "pdf", "jpg", "jpeg","png" })
             @FileSize(max = 2, unit = FileSize.Unit.MB)
-            MultipartFile certificate
+            MultipartFile certificate,
+
+            @FileType({ "pdf", "jpg", "jpeg","png" })
+            @FileSize(max = 2, unit = FileSize.Unit.MB)
+            MultipartFile signedDocument
     ) {
         validateRegisterDto(dto);
-        var userDocuments = documentsService.uploadUserDocuments(identityDocument, certificate);
+        var userDocuments = documentsService.uploadUserDocuments(identityDocument, certificate, signedDocument);
         try {
             var user = buildUser(dto);
             user.setRoles(Set.of(getAuthority(UserRoles.USER)));
@@ -61,8 +65,8 @@ public class UserService {
 
             userDocumentsRepository.save(buildIdentityDocument(userDocuments.getFirst(), user));
             certificatesRepository.save(buildCertificate(userDocuments.get(1), user));
+            signedDocumentsRepository.save(buildSignedDocument(userDocuments.getLast(), user));
 
-            // Enviar correo de forma asíncrona
             emailService.sendEmail(
                     user.getEmail(),
                     EmailMessages.getRegistrationReceivedSubject(),
@@ -235,23 +239,6 @@ public class UserService {
 
     }
 
-    public void uploadSignedDocument(Long userId, @FileType({ "pdf", "jpg", "jpeg","png" }) @FileSize(max = 2, unit = FileSize.Unit.MB) MultipartFile file) {
-        if (isSignedDocumentUploaded(userId)) {
-            throw new ClientException("El usuario ya tiene un documento firmado subido", HttpStatus.BAD_REQUEST);
-        }
-
-        var user = userRepository.findById(userId)
-                .orElseThrow(() -> new ClientException("Usuario no encontrado", HttpStatus.NOT_FOUND));
-
-        UploadFileInfo fileInfo = documentsService.uploadFileSignedDocument(file);
-        try {
-            var signedDocument = buildSignedDocument(fileInfo, user);
-            signedDocumentsRepository.save(signedDocument);
-        } catch (Exception e) {
-           documentsService.rollback(fileInfo);
-            throw new ClientException("No se pudo subir el documento firmado", HttpStatus.INTERNAL_SERVER_ERROR);
-        }
-    }
 
     private SignedDocuments buildSignedDocument(UploadFileInfo fileInfo, AppUser appUser) {
         return SignedDocuments.builder()
@@ -262,37 +249,5 @@ public class UserService {
                 .build();
     }
 
-    public boolean isSignedDocumentUploaded(Long userId) {
-        return signedDocumentsRepository.existsByAppUserId(userId);
-    }
 
-    public void reviewSignedDocument(Long userId, boolean approved) {
-        AppUser user = userRepository.findById(userId)
-                .orElseThrow(() -> new ClientException("Usuario no encontrado", HttpStatus.NOT_FOUND));
-
-        SignedDocuments signedDoc = signedDocumentsRepository.findByAppUserId(userId)
-                .orElseThrow(() -> new ClientException("Documento firmado no encontrado", HttpStatus.NOT_FOUND));
-
-        var fileInfo = UploadFileInfo.builder()
-                .secureUrl(signedDoc.getSignedUrl())
-                .publicId(signedDoc.getPublicId())
-                .resourceType(signedDoc.getFileType())
-                .build();
-
-        if (approved) {
-            user.setDocumentsComplete(true);
-            userRepository.save(user);
-            // Enviar correo de aprobación
-            String subject = EmailMessages.getStatusSubject("Aprobada");
-            String body = EmailMessages.getApprovalSignedMessage(user.getName());
-            emailService.sendEmail(user.getEmail(), subject, body);
-        } else {
-           documentsService.rollback(fileInfo);
-            signedDoc.setAppUser(null);
-            signedDocumentsRepository.delete(signedDoc);
-            String subject = EmailMessages.getStatusSubject("Rechazada");
-            String body = EmailMessages.getRejectionSignedMessage(user.getName());
-            emailService.sendEmail(user.getEmail(), subject, body);
-        }
-    }
 }

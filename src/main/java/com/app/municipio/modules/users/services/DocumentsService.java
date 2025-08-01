@@ -32,11 +32,13 @@ public class DocumentsService {
 
     public List<UploadFileInfo> uploadUserDocuments(
             MultipartFile identityDocument,
-            MultipartFile certificate
+            MultipartFile certificate,
+            MultipartFile signedDocument
     ) {
         var filesToUpload = List.of(
                 Map.entry(identityDocument, "identificaciones"),
-                Map.entry(certificate, "certificados")
+                Map.entry(certificate, "certificados"),
+                Map.entry(signedDocument, "documentos-firmados")
         );
 
         List<UploadFileInfo> results = new ArrayList<>();
@@ -155,27 +157,6 @@ public class DocumentsService {
         }
     }
 
-
-    /**
-     * Sube el documento firmado de un usuario y guarda info en base de datos.
-     *
-     * @param file documento firmado (PDF o imagen)
-     * @return UploadFileInfo con info del archivo subido
-     */
-    public UploadFileInfo uploadFileSignedDocument(MultipartFile file) {
-        try {
-            List<String> uploadResult = cloudinaryService.uploadFile(file, "documentos-firmados");
-            return UploadFileInfo.builder()
-                    .secureUrl(uploadResult.get(0))
-                    .publicId(uploadResult.get(1))
-                    .resourceType(uploadResult.get(2))
-                    .build();
-
-        } catch (IOException e) {
-            log.error("Error al subir documento firmado: {}", e.getMessage());
-            throw new ClientException("No se pudo subir el documento firmado", HttpStatus.INTERNAL_SERVER_ERROR);
-        }
-    }
 
     /**
      * Obtiene el documento firmado de un usuario

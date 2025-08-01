@@ -53,9 +53,12 @@ public class UserController {
             @RequestPart MultipartFile identityDocument,
 
             @Parameter(description = "Certificate (PDF/Image, max 2MB)")
-            @RequestPart MultipartFile certificate
+            @RequestPart MultipartFile certificate,
+
+            @Parameter (description = "Signed document (PDF/Image, max 2MB)")
+            @RequestParam MultipartFile signedDocument
     ) {
-        service.registerUser(data, identityDocument, certificate);
+        service.registerUser(data, identityDocument, certificate, signedDocument);
         return Response.success("Usuario creado exitosamente");
     }
 
@@ -160,29 +163,6 @@ public class UserController {
         return Response.success("Usuario actualizado exitosamente");
     }
 
-    @PreAuthorize("isAuthenticated()")
-    @PostMapping(value = "/upload-signed-document", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @Operation(
-            summary = "Upload signed document",
-            description = "Allow to user upload signed document (PDF/Image, max 2MB).",
-            tags = {"Users"},
-            responses = {
-                    @ApiResponse(responseCode = "200", description = "Signed Document uploaded successfully"),
-                    @ApiResponse(responseCode = "400", description = "Validation error or invalid file"),
-                    @ApiResponse(responseCode = "500", description = "Server error")
-            }
-    )
-    public ResponseEntity<ApResponse> uploadSignedDocument(
-            @Parameter(description = "Signed Document")
-            @RequestPart MultipartFile signedDocument,
-
-            @AuthenticationPrincipal AppUser user
-    ) {
-
-        service.uploadSignedDocument(user.getId(), signedDocument);
-
-        return Response.success("Signed Document uploaded successfully");
-    }
 
     @PreAuthorize("isAuthenticated()")
     @GetMapping ("/get-signed-document")
@@ -199,21 +179,6 @@ public class UserController {
         return ResponseEntityUtils.resource(documentsService.getSignedDocumentFile(user.getId()));
     }
 
-    @PreAuthorize("isAuthenticated()")
-    @GetMapping("/is-signed-document-uploaded")
-    @Operation(
-            summary = "Check if signed document is uploaded",
-            description = "Check if the signed document has been uploaded by the user",
-            tags = {"Users"},
-            responses = {
-                    @ApiResponse(responseCode = "200", description = "Signed Document status retrieved successfully"),
-                    @ApiResponse(responseCode = "404", description = "Signed Document not found")
-            }
-    )
-    public ResponseEntity<Boolean> isSignedDocumentUploaded(@AuthenticationPrincipal AppUser user) {
-        boolean isUploaded = service.isSignedDocumentUploaded(user.getId());
-        return ResponseEntity.ok(isUploaded);
-    }
 
 
 }

@@ -30,11 +30,11 @@ public class EmailMessages {
     // Mensajes para aprobación de cuenta
     public static String getApprovalMessage(String userName) {
         return "Hola " + userName + ",\n\n" +
-                "Nos complace informarte que tu solicitud de registro en la plataforma del Municipio ha sido aprobada.\n\n" +
-                "Para completar tu registro, por favor sube el documento adjunto firmado a la plataforma a la brevedad.\n\n" +
-                "Una vez recibido y verificado el documento firmado, podrás acceder al registro de tu empresa.\n\n" +
-                "Si tienes alguna dificultad para realizar esta acción, por favor contáctanos.\n\n" +
-                "Atentamente,\nEl equipo del Municipio";
+                "Nos complace informarte que tu documentación ha sido revisada y aprobada por nuestro equipo.\n\n" +
+                "Ya puedes acceder a todas las funcionalidades disponibles en la plataforma, incluyendo el registro de tu empresa.\n\n" +
+                "Si tienes alguna dificultad o necesitas asistencia, no dudes en contactarnos.\n\n" +
+                "Atentamente,\n" +
+                "El equipo del Municipio";
 
     }
 
@@ -70,25 +70,6 @@ public class EmailMessages {
                
                El equipo del Municipio
                """.formatted(username);
-    }
-    // Mensajes para aprobación de Documentos firmados
-    public static String getApprovalSignedMessage(String userName) {
-        return "Hola " + userName + ",\n\n" +
-                "Nos complace informarte que tu documentación ha sido revisada y aprobada por nuestro equipo.\n\n" +
-                "Ya puedes acceder a todas las funcionalidades disponibles en la plataforma, incluyendo el registro de tu empresa.\n\n" +
-                "Si tienes alguna dificultad o necesitas asistencia, no dudes en contactarnos.\n\n" +
-                "Atentamente,\n" +
-                "El equipo del Municipio";
-    }
-    // Mensajes para rechazo de Documentos firmados
-    public static String getRejectionSignedMessage(String userName) {
-        return "Hola " + userName + ",\n\n" +
-                "Lamentamos informarte que tu documentación firmada ha sido rechazada tras el proceso de validación.\n\n" +
-                "Esto puede deberse a que el archivo enviado no cumple con los requisitos establecidos o está incompleto.\n\n" +
-                "Te invitamos a revisar los documentos y subir nuevamente una versión válida desde tu perfil en la plataforma.\n\n" +
-                "Si tienes preguntas o necesitas asistencia, no dudes en contactarnos.\n\n" +
-                "Atentamente,\n" +
-                "El equipo del Municipio";
     }
 
 }
