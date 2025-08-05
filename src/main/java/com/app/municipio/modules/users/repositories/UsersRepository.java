@@ -24,6 +24,8 @@ public interface UsersRepository extends JpaRepository<AppUser, Long> {
     Optional<AppUser> findByUsername(String username);
 
     boolean existsByIdentification(String identification);
+
+    long countByEnabled(boolean enabled);
     
     Page<AppUser> findByEnabled(boolean enabled, Pageable pageable);
 }

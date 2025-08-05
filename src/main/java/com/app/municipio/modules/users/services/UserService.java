@@ -4,6 +4,7 @@ import com.app.municipio.application.cloudinary.UploadFileInfo;
 import com.app.municipio.application.exceptions.ClientException;
 import com.app.municipio.application.validations.annotation.FileSize;
 import com.app.municipio.application.validations.annotation.FileType;
+import com.app.municipio.modules.users.dto.DashboardStats;
 import com.app.municipio.modules.users.dto.UpdateUserDto;
 import com.app.municipio.modules.users.dto.UserRegisterDto;
 import com.app.municipio.modules.users.models.*;
@@ -246,6 +247,15 @@ public class UserService {
                 .publicId(fileInfo.getPublicId())
                 .fileType(fileInfo.getResourceType())
                 .appUser(appUser)
+                .build();
+    }
+
+
+    public DashboardStats getDashboardStats() {
+        return DashboardStats.builder()
+                .totalUsers(userRepository.count())
+                .pendingUsers(userRepository.countByEnabled(false))
+                .approvedUsers(userRepository.countByEnabled(true))
                 .build();
     }
 

@@ -40,11 +40,20 @@ public class EmailMessages {
 
 
     // Mensajes para rechazo de cuenta
-    public static String getRejectionMessage(String userName) {
-        return "Hola " + userName + ",\n\n" +
-               "Lamentamos informarte que tu solicitud de registro en la plataforma del Municipio no ha sido aprobada.\n\n" +
-               "Si crees que esto es un error o deseas más información, por favor contáctanos directamente en nuestras oficinas.\n\n" +
-               "Atentamente,\nEl equipo del Municipio";
+    public static String getRejectionMessage(String userName, String rejectionReason) {
+        return """
+                Hola %s,
+                
+                Lamentamos informarte que tu solicitud de registro ha sido rechazada por nuestro equipo administrativo.
+                Razón del rechazo: %s.
+                
+                Si tienes alguna pregunta o necesitas más información, no dudes en contactarnos.
+                
+                Atentamente,
+                
+                El equipo del Municipio
+                
+                """.formatted(userName, rejectionReason);
     }
 
     public static String getRecoverOtpMessage(String username, String otp) {

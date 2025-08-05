@@ -27,27 +27,8 @@ public class EmailService {
             message.setSubject(subject);
             message.setText(text);
             mailSender.send(message);
-            log.info("Email enviado a: {}", to);
         } catch (Exception e) {
             log.error("Error al enviar email a {}: {}", to, e.getMessage());
         }
     }
-
-    // Metodo nuevo donde se incluye MimeMessage para poder adjuntar archivos
-   @Async
-   public void sendEmailWithAttachment(String to, String subject, String text) {
-       try {
-           MimeMessage message = mailSender.createMimeMessage();
-           MimeMessageHelper helper = new MimeMessageHelper(message, false);
-
-           helper.setTo(to);
-           helper.setSubject(subject);
-           helper.setText(text);
-
-           mailSender.send(message);
-           log.info("Email enviado a: {}", to);
-       } catch (Exception e) {
-           log.error("Error al enviar email a {}: {}", to, e.getMessage());
-       }
-   }
 }

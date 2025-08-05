@@ -23,6 +23,7 @@ import java.util.stream.Collectors;
 @NoArgsConstructor
 @Entity
 @Table(name = "app_user")
+@SuppressWarnings("java:S1948")
 public class AppUser implements UserDetails {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -90,10 +91,13 @@ public class AppUser implements UserDetails {
     }
 
     @OneToOne(mappedBy = "appUser", cascade = CascadeType.ALL, orphanRemoval = true)
-    private static IdentityDocuments identityDocument;
+    private IdentityDocuments identityDocument;
 
     @OneToOne(mappedBy = "appUser", cascade = CascadeType.ALL, orphanRemoval = true)
-    private static Certificates certificate;
+    private Certificates certificate;
+
+    @OneToOne(mappedBy = "appUser", cascade = CascadeType.ALL, orphanRemoval = true)
+    private SignedDocuments signedDocument;
 
 
 

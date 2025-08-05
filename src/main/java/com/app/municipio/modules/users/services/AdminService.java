@@ -55,21 +55,28 @@ public class AdminService {
             user.setEnabled(true);
             usersRepository.save(user);
 
-            emailService.sendEmailWithAttachment(
+            emailService.sendEmail(
                     user.getEmail(),
                     EmailMessages.getStatusSubject("Aprobada"),
                     EmailMessages.getApprovalMessage(user.getName())
             );
-            
+
         } else {
+            if (request.rejectionReason() == null || request.rejectionReason().isBlank()) {
+                throw new ClientException("La razón de rechazo es obligatoria", HttpStatus.BAD_REQUEST);
+            }
             documentsService.rollbackFiles(user.getId());
-            usersRepository.delete(user);
+            deleteUser(user);
             emailService.sendEmail(
                     user.getEmail(),
                     EmailMessages.getStatusSubject("Rechazada"),
-                    EmailMessages.getRejectionMessage(user.getName())
+                    EmailMessages.getRejectionMessage(user.getName(), request.rejectionReason())
             );
         }
+    }
+
+    private void deleteUser(AppUser user) {
+         usersRepository.delete(user);
     }
     public WhoAmIDto getUserDetailsById(Long id) {
         AppUser user = usersRepository.findById(id)

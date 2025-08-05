@@ -4,6 +4,7 @@ import com.app.municipio.application.exceptions.ApResponse;
 import com.app.municipio.application.exceptions.ClientException;
 import com.app.municipio.application.utils.Response;
 import com.app.municipio.application.utils.ResponseEntityUtils;
+import com.app.municipio.modules.users.dto.DashboardStats;
 import com.app.municipio.modules.users.dto.WhoAmIDto;
 import com.app.municipio.modules.users.services.DocumentsService;
 import com.app.municipio.modules.users.services.UserService;
@@ -78,9 +79,9 @@ public class AdminController {
                                         @ApiResponse(responseCode = "400", description = "El usuario ya está habilitado")
                         })
         @DeleteMapping("/reject/{userId}")
-        public ResponseEntity<ApResponse> rejectUser(@PathVariable Long userId) {
+        public ResponseEntity<ApResponse> rejectUser(@PathVariable Long userId, @RequestParam String reason) {
                 try {
-                        service.processUserApproval(new UserApprovalRequest(userId, false, null));
+                        service.processUserApproval(new UserApprovalRequest(userId, false, reason));
                         return Response.success("Usuario rechazado exitosamente");
                 } catch (ClientException e) {
                         return Response.badRequest(e.getMessage());
@@ -176,6 +177,20 @@ public class AdminController {
         public ResponseEntity<ByteArrayResource> reviewSignedDocument(@RequestParam Long userId) {
                 var file = documentsService.getSignedDocumentFile(userId);
                 return ResponseEntityUtils.resource(file);
+        }
+
+        @GetMapping("/get-dashboard-stats")
+        @Operation(
+                summary = "Obtener estadísticas del dashboard",
+                description = "Obtiene las estadísticas del dashboard para el administrador",
+                tags = {"Admin"},
+                responses = {
+                        @ApiResponse(responseCode = "200", description = "Estadísticas obtenidas exitosamente"),
+                        @ApiResponse(responseCode = "500", description = "Error interno del servidor")
+                }
+        )
+        public ResponseEntity<DashboardStats> getDashboardStats() {
+                return ResponseEntity.ok(userService.getDashboardStats());
         }
 
 }
