@@ -4,7 +4,6 @@ import com.app.municipio.application.exceptions.ApResponse;
 import com.app.municipio.application.utils.Response;
 import com.app.municipio.modules.business.dto.Request.CreateNewBusinessDTO;
 import com.app.municipio.modules.business.services.BusinessService;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -30,7 +29,6 @@ import org.springframework.web.multipart.MultipartFile;
 public class BusinessController {
 
     private final BusinessService businessService;
-    private final ObjectMapper objectMapper;
 
     @Operation(
             summary = "Listar negocios públicos por categoría",
@@ -106,14 +104,13 @@ public class BusinessController {
 
     @PostMapping(value = "/create", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<ApResponse> createBusiness(
-            @RequestPart("business") String businessJson,
+            @RequestPart("business") CreateNewBusinessDTO dto,
             @RequestPart(value = "logoFile", required = false) MultipartFile logoFile,
             @RequestPart(value = "signatureFile") @NotNull MultipartFile signatureFile,
             @RequestPart(value = "cedulaFile") @NotNull MultipartFile cedulaFile,
             @RequestPart(value = "productPhotos") MultipartFile[] productPhotos
     ) {
         try {
-            CreateNewBusinessDTO dto = objectMapper.readValue(businessJson, CreateNewBusinessDTO.class);
             String message = businessService.createBusiness(dto, logoFile, signatureFile, cedulaFile, productPhotos);
 
             return Response.success(message, HttpStatus.CREATED);
