@@ -1,0 +1,9 @@
+package com.app.municipio.modules.business.repositories;
+
+import com.app.municipio.modules.business.models.ProductService;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
+
+@Repository
+public interface ProductServiceRepository extends JpaRepository<ProductService, Long> {
+}

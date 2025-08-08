@@ -1,5 +1,6 @@
 package com.app.municipio.modules.users.models;
 
+import com.app.municipio.modules.business.models.Business;
 import com.app.municipio.modules.users.models.enums.IdTypes;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Size;
@@ -11,10 +12,7 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
-import java.util.Collection;
-import java.util.Collections;
-import java.util.HashSet;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Data
@@ -99,6 +97,8 @@ public class AppUser implements UserDetails {
     @OneToOne(mappedBy = "appUser", cascade = CascadeType.ALL, orphanRemoval = true)
     private SignedDocuments signedDocument;
 
+    @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<Business> businesses;
 
 
 }
