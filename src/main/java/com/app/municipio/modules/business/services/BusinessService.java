@@ -79,7 +79,7 @@ public class BusinessService {
     }
 
     public String createBusiness(CreateNewBusinessDTO dto,
-                                 MultipartFile logoFile,
+                                 @Nullable MultipartFile logoFile,
                                  MultipartFile signatureFile,
                                  MultipartFile cedulaFile,
                                  @Nullable MultipartFile[] productPhotos) {
