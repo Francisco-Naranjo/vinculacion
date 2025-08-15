@@ -63,5 +63,14 @@ public class BusinessDTO {
     private UserBasicInfoDTO user;
 
     private CategoryBusinessDTO category;
+
+    // Nuevos campos añadidos
+    private String address;
+
+    private String googleMapsCoordinates;
+
+    private List<String> carrouselImagesUrls;
+
+    private List<String> schedules;
 }
 

@@ -13,6 +13,7 @@ import java.util.List;
 
 import jakarta.validation.constraints.*;
 import lombok.*;
+import org.hibernate.validator.constraints.Length;
 
 @Data
 @AllArgsConstructor
@@ -24,14 +25,12 @@ public class CreateNewBusinessDTO {
     private Long categoryId;
 
     @NotNull
+    @Length(min = 1, max = 50)
     private String commercialName;
 
     @NotNull
+    @Length(min = 2, max = 30)
     private String representativeName;
-
-    @NotNull
-    @EquatorCi // Validación personalizada para cédula o RUC
-    private String identificationNumber;
 
     @PhoneNumber
     private String phone;
@@ -39,6 +38,8 @@ public class CreateNewBusinessDTO {
     @Email
     private String email;
 
+    @NotNull
+    @Length(min = 2, max = 100)
     private String parishCommunitySector;
 
     private String facebook;
@@ -46,20 +47,38 @@ public class CreateNewBusinessDTO {
     private String tiktok;
     private String website;
 
+    @Length(min = 1, max = 100)
     private String description;
 
+    @NotNull
     private Boolean acceptsWhatsappOrders;
 
+    private String whatsappNumber;
+
+    @NotNull
     @Pattern(regexp = "NO|SI|BAJO_PEDIDO", message = "deliveryService debe ser NO, SI o BAJO_PEDIDO")
     private String deliveryService;
 
+    @NotNull
     @Pattern(regexp = "NO|FERIAS|LOCAL_FIJO", message = "salePlace debe ser NO, FERIAS o LOCAL_FIJO")
     private String salePlace;
 
+    @NotNull
     private Boolean receivedUdelSupport;
+
+    @Length(max = 200)
     private String udelSupportDetails;
 
+    @NotNull
     private LocalDate registrationDate;
+
+    @NotNull
+    private String address;
+
+    private String googleMapsCoordinates;
+
+    @NotNull
+    private List<String> schedules;
 
     // Productos / servicios
     private List<ProductServiceDTO> productsServices;
