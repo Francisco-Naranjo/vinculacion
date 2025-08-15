@@ -4,7 +4,10 @@ import com.app.municipio.modules.business.models.enums.DeliveryService;
 import com.app.municipio.modules.business.models.enums.SalePlace;
 import com.app.municipio.modules.business.models.enums.ValidationStatus;
 import com.app.municipio.modules.users.models.AppUser;
+import io.github.luidmidev.jakarta.validations.EquatorCi;
+import io.github.luidmidev.jakarta.validations.PhoneNumber;
 import jakarta.persistence.*;
+import jakarta.validation.constraints.Email;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -34,24 +37,20 @@ public class Business {
     @JoinColumn(name = "category_business_id", nullable = false)
     private BusinessCategory category;
 
-    @Column(name = "commercial_name", nullable = false)
+    @Column(name = "commercial_name", nullable = false, length = 50)
     private String commercialName;
 
-    @Column(name = "representative_name", nullable = false)
+    @Column(name = "representative_name", nullable = false, length = 30)
     private String representativeName;
 
-    @Column(name = "identification_number", nullable = false, unique = true)
-    private String cedulaOrRuc;
 
-    @Column(name = "contact_phone", nullable = false)
-    private String phone;
+    @Column(name = "description", length = 500)
+    private String description;
 
-    @Column(name = "email_address", nullable = false)
-    private String email;
-
-    @Column(name = "parish_community_sector", nullable = false)
+    @Column(name = "parish_community_sector", nullable = false, length = 100)
     private String parishCommunitySector;
 
+    // Social Media URLs
     @Column(name = "facebook_url")
     private String facebook;
 
@@ -64,14 +63,22 @@ public class Business {
     @Column(name = "website_url")
     private String website;
 
-    @Column(name = "description", length = 500)
-    private String description;
+    // Contact Information
+    @PhoneNumber
+    @Column(name = "contact_phone", nullable = false)
+    private String phone;
 
-    @OneToMany(mappedBy = "business", cascade = CascadeType.ALL, orphanRemoval = true)
-    private List<ProductService> productsServices = new ArrayList<>();
+    @Email
+    @Column(name = "email_address", nullable = false)
+    private String email;
 
     @Column(name = "accepts_whatsapp_orders", nullable = false)
     private Boolean acceptsWhatsappOrders;
+
+    // WhatsApp Number
+    @PhoneNumber
+    @Column(name = "whatsapp_number")
+    private String whatsappNumber;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "delivery_service", nullable = false)
@@ -84,10 +91,10 @@ public class Business {
     @Column(name = "udel_support_received", nullable = false)
     private Boolean receivedUdelSupport;
 
-    @Column(name = "udel_support_details", columnDefinition = "TEXT")
+    @Column(name = "udel_support_details", columnDefinition = "TEXT", length = 100)
     private String udelSupportDetails;
 
-    @Column(name = "signature_url", nullable = false)
+    @Column(name = "signature_url")
     private String signatureUrl;
 
     @Column(name = "registration_date", nullable = false)
@@ -98,6 +105,21 @@ public class Business {
 
     @Column(name = "logo_url")
     private String logoUrl;
+
+    @OneToMany(mappedBy = "business", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<ProductService> productsServices = new ArrayList<>();
+
+    @Column(name = "carrusel_images_urls", columnDefinition = "TEXT")
+    private String carrouselImagesUrls;
+
+    @Column(name = "address", nullable = false)
+    private String address;
+
+    @Column(name = "google_maps_coordinates")
+    private String GoogleMapsCoordinates;
+
+    @Column(name = "schedules", columnDefinition = "TEXT", nullable = false)
+    private String schedules;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "validation_status", nullable = false)

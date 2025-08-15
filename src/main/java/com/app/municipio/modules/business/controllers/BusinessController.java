@@ -12,6 +12,7 @@ import io.swagger.v3.oas.annotations.parameters.RequestBody;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Nullable;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
@@ -81,42 +82,67 @@ public class BusinessController {
     @Operation(
             summary = "Crear un nuevo negocio",
             description = """
-                Permite a un usuario autenticado registrar un nuevo negocio.
-                Requiere datos en formato JSON (campo `business`) y archivos adjuntos:
-                - logoFile (opcional)
-                - signatureFile (obligatorio)
-                - cedulaFile (obligatorio)
-                - productPhotos (opcional, múltiples archivos)
-                """,
+        Permite a un usuario autenticado registrar un nuevo negocio.
+        El envío debe realizarse como `multipart/form-data` con:
+        - **business**: JSON con los datos del negocio (CreateNewBusinessDTO).
+        - **logoFile**: Imagen opcional del logo.
+        - **signatureFile**: Imagen opcional de la firma.
+        - **cedulaFile**: Imagen obligatoria de la cédula/RUC.
+        - **carrouselPhotos**: Imágenes opcionales para el carrusel (múltiples archivos).
+        
+        ### Campos obligatorios en `business` (CreateNewBusinessDTO):
+        - `categoryId` (Long) → **NOT NULL**
+        - `commercialName` (String) → **NOT NULL**
+        - `representativeName` (String) → **NOT NULL**
+        - `cedulaOrRuc` (String) → **NOT NULL**
+        - `phone` (String) → **NOT NULL**
+        - `email` (String) → **NOT NULL**
+        - `parishCommunitySector` (String) → **NOT NULL**
+        - `description` (String) → **NOT NULL**
+        - `productsServices` (List) → puede ser vacío pero **no nulo**
+        - `acceptsWhatsappOrders` (Boolean) → **NOT NULL**
+        - `deliveryService` (Enum: SI, NO) → **NOT NULL**
+        - `salePlace` (Enum: LOCAL_FIJO, AMBULANTE, OTRO) → **NOT NULL**
+        - `registrationDate` (LocalDate) → **NOT NULL**
+        - `address` (String) → **NOT NULL**
+        - `googleMapsCoordinates` (String) → **NOT NULL**
+        - `schedules` (List<String>) → puede ser vacío pero **no nulo**
+        
+        ### Campos opcionales en `business`:
+        - `facebook`, `instagram`, `tiktok`, `website`
+        - `udelSupportDetails`, `signatureUrl`, `cedulaFileUrl`, `logoUrl`, `validationStatus`
+    """,
             tags = {"Business"},
-            requestBody = @RequestBody(
-                    content = @Content(
-                            mediaType = MediaType.MULTIPART_FORM_DATA_VALUE,
-                            schema = @Schema(implementation = CreateNewBusinessDTO.class)
-                    )
-            ),
             responses = {
-                    @ApiResponse(responseCode = "201    ", description = "Negocio creado exitosamente"),
+                    @ApiResponse(responseCode = "201", description = "Negocio creado exitosamente"),
                     @ApiResponse(responseCode = "400", description = "Datos inválidos o error al subir archivos"),
                     @ApiResponse(responseCode = "401", description = "No autenticado")
             }
     )
-
     @PostMapping(value = "/create", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<ApResponse> createBusiness(
-            @RequestPart("business") CreateNewBusinessDTO dto,
+            @Parameter(description = "Datos del negocio en formato JSON", required = true, schema = @Schema(implementation = CreateNewBusinessDTO.class))
+            @RequestPart("business") @Valid CreateNewBusinessDTO dto,
+
+            @Parameter(description = "Logo del negocio (opcional)")
             @RequestPart(value = "logoFile", required = false) MultipartFile logoFile,
-            @RequestPart(value = "signatureFile") @NotNull MultipartFile signatureFile,
+
+            @Parameter(description = "Archivo de firma (opcional)")
+            @RequestPart(value = "signatureFile", required = false) MultipartFile signatureFile,
+
+            @Parameter(description = "Archivo de cédula/RUC (obligatorio)")
             @RequestPart(value = "cedulaFile") @NotNull MultipartFile cedulaFile,
-            @RequestPart(value = "productPhotos") MultipartFile[] productPhotos
+
+            @Parameter(description = "Fotos para el carrusel (opcional, múltiples archivos)")
+            @RequestPart(value = "carrouselPhotos", required = false) MultipartFile[] carrouselPhotos
     ) {
         try {
-            String message = businessService.createBusiness(dto, logoFile, signatureFile, cedulaFile, productPhotos);
-
+            String message = businessService.createBusiness(dto, logoFile, signatureFile, cedulaFile, carrouselPhotos);
             return Response.success(message, HttpStatus.CREATED);
         } catch (Exception e) {
             return Response.badRequest("Error creating business: " + e.getMessage());
         }
     }
+
 }
 

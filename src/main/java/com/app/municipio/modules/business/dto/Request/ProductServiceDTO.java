@@ -1,11 +1,10 @@
 package com.app.municipio.modules.business.dto.Request;
 
+import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-
-import java.math.BigDecimal;
 
 @Data
 @AllArgsConstructor
@@ -13,8 +12,8 @@ import java.math.BigDecimal;
 @Builder
 public class ProductServiceDTO {
 
+    @NotNull
     private String name;
-    private String description;
-    private BigDecimal price;
 
+    private String description;
 }

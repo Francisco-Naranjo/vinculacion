@@ -6,7 +6,6 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.math.BigDecimal;
 
 @Entity
 @Table(name = "product_service")
@@ -30,11 +29,5 @@ public class ProductService {
 
     @Column(name = "description", columnDefinition = "TEXT")
     private String description;
-
-    @Column(name = "reference_price", nullable = false)
-    private BigDecimal price;
-
-    @Column(name = "photo_url")
-    private String photoUrl;
 
 }
