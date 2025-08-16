@@ -38,8 +38,6 @@ public class BusinessDTO {
 
     private String description;
 
-    private List<ProductServiceDTO> productsServices;
-
     private Boolean acceptsWhatsappOrders;
 
     private DeliveryService deliveryService;
@@ -72,5 +70,9 @@ public class BusinessDTO {
     private List<String> carrouselImagesUrls;
 
     private List<String> schedules;
+
+    private String productsServices;
+
+    private String rejectionReason;
 }
 
