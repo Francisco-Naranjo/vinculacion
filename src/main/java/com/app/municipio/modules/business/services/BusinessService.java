@@ -6,6 +6,7 @@ import com.app.municipio.application.exceptions.ClientException;
 import com.app.municipio.application.utils.PagedResponse;
 import com.app.municipio.modules.business.dto.Request.CreateNewBusinessDTO;
 import com.app.municipio.modules.business.dto.Responses.BusinessDTO;
+import com.app.municipio.modules.business.dto.Responses.BusinessPublicDTO;
 import com.app.municipio.modules.business.dto.Responses.CategoryBusinessDTO;
 import com.app.municipio.modules.business.dto.Responses.UserBasicInfoDTO;
 import com.app.municipio.modules.business.models.Business;
@@ -114,7 +115,7 @@ public class BusinessService {
                     .logoUrl(logoUrl)
                     .registrationDate(dto.getRegistrationDate())
                     .address(dto.getAddress())
-                    .GoogleMapsCoordinates(dto.getGoogleMapsCoordinates())
+                    .googleMapsCoordinates(dto.getGoogleMapsCoordinates())
                     .carrouselImagesUrls(carrouselUrls)
                     .schedules(schedulesJoined)
                     .validationStatus(ValidationStatus.PENDING)
@@ -173,8 +174,6 @@ public class BusinessService {
                 })
                 .collect(Collectors.joining("+"));
     }
-
-
 
     private BusinessDTO mapToPrivateBusinessDTO(Business business) {
         List<String> carrouselImagesUrls = splitToList(business.getCarrouselImagesUrls());
@@ -268,6 +267,49 @@ public class BusinessService {
             return Collections.emptyList();
         }
         return Arrays.asList(value.split("\\+"));
+    }
+
+
+    @Transactional(readOnly = true)
+    public PagedResponse<BusinessPublicDTO> listPublicApproved(@Nullable String categoryName, Pageable pageable) {
+        Page<Business> page = (categoryName != null && !categoryName.isBlank())
+                ? businessRepository.findAllByCategoryAndValidationStatus(categoryName, ValidationStatus.VALIDATED, pageable)
+                : businessRepository.findByValidationStatus(ValidationStatus.VALIDATED, pageable);
+
+        Page<BusinessPublicDTO> dtoPage = page.map(this::mapToPublicBusinessView);
+        return new PagedResponse<>(dtoPage);
+    }
+
+    private BusinessPublicDTO mapToPublicBusinessView(Business b) {
+        List<String> photos = splitToList(b.getCarrouselImagesUrls());
+        List<String> schedules = splitToList(b.getSchedules());
+
+        //Campos que podrá ver el usuario
+        return BusinessPublicDTO.builder()
+                .id(b.getId())
+                .commercialName(b.getCommercialName())
+                .description(b.getDescription())
+                .phone(b.getPhone())
+                .email(b.getEmail())
+                .whatsappNumber(b.getWhatsappNumber())
+                .facebook(b.getFacebook())
+                .instagram(b.getInstagram())
+                .tiktok(b.getTiktok())
+                .website(b.getWebsite())
+                .address(b.getAddress())
+                .parishCommunitySector(b.getParishCommunitySector())
+                .googleMapsCoordinates(b.getGoogleMapsCoordinates())
+                .logoUrl(b.getLogoUrl())
+                .photos(photos)
+                .schedules(schedules)
+                .acceptsWhatsappOrders(b.getAcceptsWhatsappOrders())
+                .deliveryService(b.getDeliveryService())
+                .salePlace(b.getSalePlace())
+                .category(CategoryBusinessDTO.builder()
+                        .id(b.getCategory().getId())
+                        .name(b.getCategory().getName())
+                        .build())
+                .build();
     }
 
 }

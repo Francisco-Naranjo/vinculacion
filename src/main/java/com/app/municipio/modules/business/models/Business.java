@@ -107,7 +107,7 @@ public class Business {
     private String address;
 
     @Column(name = "google_maps_coordinates")
-    private String GoogleMapsCoordinates;
+    private String googleMapsCoordinates;
 
     @Column(name = "schedules", columnDefinition = "TEXT", nullable = false)
     private String schedules;

@@ -137,5 +137,32 @@ public class BusinessController {
         }
     }
 
+    @Operation(
+            summary = "Listar negocios públicos APROBADOS (opcional por categoría)",
+            description = "Devuelve una lista paginada de negocios con estado APROBADO. Si se envía `category`, filtra por esa categoría.",
+            tags = {"Business"},
+            responses = {
+                    @ApiResponse(responseCode = "200", description = "Listado exitoso",
+                            content = @Content(mediaType = "application/json")),
+                    @ApiResponse(responseCode = "400", description = "Parámetros inválidos",
+                            content = @Content(mediaType = "application/json"))
+            }
+    )
+    @GetMapping("/public/approved")
+    public ResponseEntity<ApResponse> listPublicApproved(
+            @Parameter(description = "Nombre de la categoría (opcional)")
+            @RequestParam(required = false) String category,
+            @Parameter(description = "Número de página (0-index)")
+            @RequestParam(defaultValue = "0") int page,
+            @Parameter(description = "Tamaño de la página")
+            @RequestParam(defaultValue = "10") int size
+    ) {
+        return Response.success(
+                "Approved businesses listed successfully",
+                businessService.listPublicApproved(category, PageRequest.of(page, size))
+        );
+    }
+
+
 }
 
