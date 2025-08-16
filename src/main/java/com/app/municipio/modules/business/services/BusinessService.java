@@ -5,19 +5,16 @@ import com.app.municipio.application.cloudinary.CloudinaryService;
 import com.app.municipio.application.exceptions.ClientException;
 import com.app.municipio.application.utils.PagedResponse;
 import com.app.municipio.modules.business.dto.Request.CreateNewBusinessDTO;
-import com.app.municipio.modules.business.dto.Request.ProductServiceDTO;
 import com.app.municipio.modules.business.dto.Responses.BusinessDTO;
 import com.app.municipio.modules.business.dto.Responses.CategoryBusinessDTO;
 import com.app.municipio.modules.business.dto.Responses.UserBasicInfoDTO;
 import com.app.municipio.modules.business.models.Business;
 import com.app.municipio.modules.business.models.BusinessCategory;
-import com.app.municipio.modules.business.models.ProductService;
 import com.app.municipio.modules.business.models.enums.DeliveryService;
 import com.app.municipio.modules.business.models.enums.SalePlace;
 import com.app.municipio.modules.business.models.enums.ValidationStatus;
 import com.app.municipio.modules.business.repositories.BusinessCategoryRepository;
 import com.app.municipio.modules.business.repositories.BusinessRepository;
-import com.app.municipio.modules.business.repositories.ProductServiceRepository;
 import com.app.municipio.modules.users.models.AppUser;
 import com.app.municipio.modules.users.models.enums.UserRoles;
 import com.app.municipio.modules.users.repositories.UsersRepository;
@@ -32,10 +29,10 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -46,8 +43,8 @@ public class BusinessService {
     private final UsersRepository appUserRepository;
     private final BusinessCategoryRepository businessCategoryRepository;
     private final CloudinaryService cloudinaryService;
-    private final ProductServiceRepository productServiceRepository;
     private final AuthService authService;
+
 
     public PagedResponse<BusinessDTO> listPrivateBusinesses(@Nullable String categoryName, Pageable pageable) {
         AppUser user = appUserRepository.findByUsername(authService.getAuthenticatedUser().getUsername())
@@ -83,47 +80,16 @@ public class BusinessService {
     public String createBusiness(CreateNewBusinessDTO dto,
                                  @Nullable MultipartFile logoFile,
                                  @Nullable MultipartFile signatureFile,
-                                 MultipartFile cedulaFile,
                                  @Nullable MultipartFile[] carrouselPhotos) {
 
-        AppUser user = appUserRepository.findByUsername(authService.getAuthenticatedUser().getUsername())
-                .orElseThrow(() -> new ClientException("User not found", HttpStatus.NOT_FOUND));
-
-        BusinessCategory category = businessCategoryRepository.findById(dto.getCategoryId())
-                .orElseThrow(() -> new ClientException("Category not found", HttpStatus.NOT_FOUND));
-
-        StringBuilder joinedCarrouselPhotos = new StringBuilder();
-        StringBuilder joinedSchedules = new StringBuilder();
+        AppUser user = findAuthenticatedUser();
+        BusinessCategory category = findCategoryById(dto.getCategoryId());
 
         try {
-            String signatureUrl = (signatureFile != null)
-                    ? cloudinaryService.uploadFile(signatureFile, "business/signatures").getFirst()
-                    : null;
-
-            String logoUrl = (logoFile != null)
-                    ? cloudinaryService.uploadFile(logoFile, "business/logos").getFirst()
-                    : null;
-
-            if(carrouselPhotos != null) {
-                for (MultipartFile photo : carrouselPhotos) {
-                    if (photo != null && !photo.isEmpty()) {
-                        String photoUrl = cloudinaryService.uploadFile(photo, "business/carrousel").getFirst();
-                        if (!joinedCarrouselPhotos.isEmpty()) {
-                            joinedCarrouselPhotos.append("+");
-                        }
-                        joinedCarrouselPhotos.append(photoUrl);
-                    }
-                }
-            }
-
-            for(String schedule : dto.getSchedules()) {
-                if (schedule == null || schedule.isEmpty()) throw new ClientException("Schedule cannot be null or empty", HttpStatus.BAD_REQUEST);
-                if (schedule.length() > 50) throw new ClientException("Schedule exceeds maximum length of 50 characters", HttpStatus.BAD_REQUEST);
-                if (!joinedSchedules.isEmpty()) joinedSchedules.append("+");
-                joinedSchedules.append(schedule);
-            }
-
-            String cedulaFileUrl = cloudinaryService.uploadFile(cedulaFile, "business/ids").getFirst();
+            String signatureUrl = uploadOptionalFile(signatureFile, "business/signatures");
+            String logoUrl = uploadOptionalFile(logoFile, "business/logos");
+            String carrouselUrls = uploadMultipleFiles(carrouselPhotos);
+            String schedulesJoined = validateAndJoinSchedules(dto.getSchedules());
 
             Business business = Business.builder()
                     .user(user)
@@ -145,45 +111,69 @@ public class BusinessService {
                     .receivedUdelSupport(dto.getReceivedUdelSupport())
                     .udelSupportDetails(dto.getUdelSupportDetails())
                     .signatureUrl(signatureUrl)
-                    .cedulaFileUrl(cedulaFileUrl)
                     .logoUrl(logoUrl)
                     .registrationDate(dto.getRegistrationDate())
                     .address(dto.getAddress())
                     .GoogleMapsCoordinates(dto.getGoogleMapsCoordinates())
-                    .carrouselImagesUrls(String.valueOf(joinedCarrouselPhotos))
-                    .schedules(String.valueOf(joinedSchedules))
+                    .carrouselImagesUrls(carrouselUrls)
+                    .schedules(schedulesJoined)
                     .validationStatus(ValidationStatus.PENDING)
-                    .productsServices(new ArrayList<>())
+                    .productsServices(dto.getProductsServices())
                     .build();
 
-
-            List<ProductService> productList = new ArrayList<>();
-            if (dto.getProductsServices() != null && !dto.getProductsServices().isEmpty()) {
-                for (int i = 0; i < dto.getProductsServices().size(); i++) {
-                    ProductServiceDTO productDto = dto.getProductsServices().get(i);
-
-                    ProductService product = ProductService.builder()
-                            .name(productDto.getName())
-                            .description(productDto.getDescription())
-                            .business(business)
-                            .build();
-
-                    productList.add(product);
-                }
-            }else throw new ClientException("Products services are empty", HttpStatus.BAD_REQUEST);
-
             businessRepository.save(business);
-
-            if (!productList.isEmpty()) {
-                productServiceRepository.saveAll(productList);
-            }
-
             return "Negocio registrado exitosamente.";
 
         } catch (IOException e) {
             throw new ClientException("Error al subir archivos: " + e.getMessage(), HttpStatus.BAD_REQUEST);
         }
     }
+
+    private AppUser findAuthenticatedUser() {
+        return appUserRepository.findByUsername(authService.getAuthenticatedUser().getUsername())
+                .orElseThrow(() -> new ClientException("User not found", HttpStatus.NOT_FOUND));
+    }
+
+    private BusinessCategory findCategoryById(Long categoryId) {
+        return businessCategoryRepository.findById(categoryId)
+                .orElseThrow(() -> new ClientException("Category not found", HttpStatus.NOT_FOUND));
+    }
+
+    private String uploadOptionalFile(@Nullable MultipartFile file, String folder) throws IOException {
+        return (file != null && !file.isEmpty())
+                ? cloudinaryService.uploadFile(file, folder).getFirst()
+                : null;
+    }
+
+
+    private String uploadMultipleFiles(@Nullable MultipartFile[] files) throws IOException {
+        if (files == null) return "";
+        return Arrays.stream(files)
+                .filter(f -> f != null && !f.isEmpty())
+                .map(f -> {
+                    try {
+                        return cloudinaryService.uploadFile(f, "business/carrousel").getFirst();
+                    } catch (IOException e) {
+                        throw new RuntimeException(e);
+                    }
+                })
+                .collect(Collectors.joining("+"));
+    }
+
+    private String validateAndJoinSchedules(List<String> schedules) {
+        if (schedules == null) {
+            throw new ClientException("Schedules list cannot be null", HttpStatus.BAD_REQUEST);
+        }
+        return schedules.stream()
+                .peek(s -> {
+                    if (s == null || s.isEmpty())
+                        throw new ClientException("Schedule cannot be null or empty", HttpStatus.BAD_REQUEST);
+                    if (s.length() > 50)
+                        throw new ClientException("Schedule exceeds maximum length of 50 characters", HttpStatus.BAD_REQUEST);
+                })
+                .collect(Collectors.joining("+"));
+    }
+
 
 
     private BusinessDTO mapToPrivateBusinessDTO(Business business) {
@@ -208,7 +198,6 @@ public class BusinessService {
                 .acceptsWhatsappOrders(business.getAcceptsWhatsappOrders())
                 .receivedUdelSupport(business.getReceivedUdelSupport())
                 .signatureUrl(business.getSignatureUrl())
-                .cedulaFileUrl(business.getCedulaFileUrl())
                 .udelSupportDetails(business.getUdelSupportDetails())
                 .validationStatus(business.getValidationStatus())
                 .registrationDate(business.getRegistrationDate())
@@ -217,7 +206,7 @@ public class BusinessService {
                 .googleMapsCoordinates(business.getGoogleMapsCoordinates())
                 .carrouselImagesUrls(carrouselImagesUrls)
                 .schedules(schedules)
-                // Relacionados
+                .productsServices(business.getProductsServices())
                 .user(UserBasicInfoDTO.builder()
                         .id(business.getUser().getId())
                         .name(business.getUser().getName())
@@ -230,7 +219,6 @@ public class BusinessService {
                         .build())
                 .build();
     }
-
 
 
     private BusinessDTO mapToPublicBusinessDTO(Business business) {
@@ -260,6 +248,7 @@ public class BusinessService {
                 .googleMapsCoordinates(business.getGoogleMapsCoordinates())
                 .carrouselImagesUrls(carrouselImagesUrls)
                 .schedules(schedules)
+                .productsServices(business.getProductsServices())
                 // Relacionados
                 .user(UserBasicInfoDTO.builder()
                         .id(business.getUser().getId())

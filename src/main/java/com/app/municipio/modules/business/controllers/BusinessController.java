@@ -8,12 +8,10 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
-import io.swagger.v3.oas.annotations.parameters.RequestBody;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Nullable;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
@@ -89,12 +87,10 @@ public class BusinessController {
         - **signatureFile**: Imagen opcional de la firma.
         - **cedulaFile**: Imagen obligatoria de la cédula/RUC.
         - **carrouselPhotos**: Imágenes opcionales para el carrusel (múltiples archivos).
-        
         ### Campos obligatorios en `business` (CreateNewBusinessDTO):
         - `categoryId` (Long) → **NOT NULL**
         - `commercialName` (String) → **NOT NULL**
         - `representativeName` (String) → **NOT NULL**
-        - `cedulaOrRuc` (String) → **NOT NULL**
         - `phone` (String) → **NOT NULL**
         - `email` (String) → **NOT NULL**
         - `parishCommunitySector` (String) → **NOT NULL**
@@ -107,7 +103,7 @@ public class BusinessController {
         - `address` (String) → **NOT NULL**
         - `googleMapsCoordinates` (String) → **NOT NULL**
         - `schedules` (List<String>) → puede ser vacío pero **no nulo**
-        
+    
         ### Campos opcionales en `business`:
         - `facebook`, `instagram`, `tiktok`, `website`
         - `udelSupportDetails`, `signatureUrl`, `cedulaFileUrl`, `logoUrl`, `validationStatus`
@@ -130,14 +126,11 @@ public class BusinessController {
             @Parameter(description = "Archivo de firma (opcional)")
             @RequestPart(value = "signatureFile", required = false) MultipartFile signatureFile,
 
-            @Parameter(description = "Archivo de cédula/RUC (obligatorio)")
-            @RequestPart(value = "cedulaFile") @NotNull MultipartFile cedulaFile,
-
             @Parameter(description = "Fotos para el carrusel (opcional, múltiples archivos)")
             @RequestPart(value = "carrouselPhotos", required = false) MultipartFile[] carrouselPhotos
     ) {
         try {
-            String message = businessService.createBusiness(dto, logoFile, signatureFile, cedulaFile, carrouselPhotos);
+            String message = businessService.createBusiness(dto, logoFile, signatureFile, carrouselPhotos);
             return Response.success(message, HttpStatus.CREATED);
         } catch (Exception e) {
             return Response.badRequest("Error creating business: " + e.getMessage());

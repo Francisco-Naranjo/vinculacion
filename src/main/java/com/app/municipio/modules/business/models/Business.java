@@ -64,11 +64,9 @@ public class Business {
     private String website;
 
     // Contact Information
-    @PhoneNumber
     @Column(name = "contact_phone", nullable = false)
     private String phone;
 
-    @Email
     @Column(name = "email_address", nullable = false)
     private String email;
 
@@ -76,7 +74,6 @@ public class Business {
     private Boolean acceptsWhatsappOrders;
 
     // WhatsApp Number
-    @PhoneNumber
     @Column(name = "whatsapp_number")
     private String whatsappNumber;
 
@@ -100,14 +97,8 @@ public class Business {
     @Column(name = "registration_date", nullable = false)
     private LocalDate registrationDate;
 
-    @Column(name = "identification_file_url", nullable = false)
-    private String cedulaFileUrl;
-
     @Column(name = "logo_url")
     private String logoUrl;
-
-    @OneToMany(mappedBy = "business", cascade = CascadeType.ALL, orphanRemoval = true)
-    private List<ProductService> productsServices = new ArrayList<>();
 
     @Column(name = "carrusel_images_urls", columnDefinition = "TEXT")
     private String carrouselImagesUrls;
@@ -120,6 +111,12 @@ public class Business {
 
     @Column(name = "schedules", columnDefinition = "TEXT", nullable = false)
     private String schedules;
+
+    @Column(name = "products_services", columnDefinition = "TEXT", nullable = false)
+    private String productsServices;
+
+    @Column(name = "rejection_reason", columnDefinition = "TEXT")
+    private String rejectionReason;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "validation_status", nullable = false)
