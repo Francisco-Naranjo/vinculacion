@@ -1,6 +1,8 @@
 package com.app.municipio.modules.business.services;
 
 import com.app.municipio.application.exceptions.ClientException;
+import com.app.municipio.application.utils.PagedResponse;
+import com.app.municipio.modules.business.dto.BusinessPending;
 import com.app.municipio.modules.business.dto.Request.BusinessApprovalRequest;
 import com.app.municipio.modules.business.dto.Responses.BusinessDTO;
 import com.app.municipio.modules.business.dto.Responses.CategoryBusinessDTO;
@@ -23,6 +25,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import jakarta.persistence.EntityNotFoundException;
 
+import java.util.List;
+
 @Log4j2
 @Service
 @Transactional
@@ -35,12 +39,26 @@ public class AdminBusinessService {
     /**
      * Lista los negocios pendientes de aprobación
      */
-    public Page<BusinessDTO> getPendingBusinesses(int page, int size) {
-        Pageable pageable = PageRequest.of(page, size);
-        Page<Business> businessesPage = businessRepository.findByValidationStatus(ValidationStatus.PENDING, pageable);
+    public PagedResponse<BusinessPending> getPendingBusinesses(int page, int size) {
+        var businessesPage = businessRepository.findByValidationStatus(ValidationStatus.PENDING, PageRequest.of(page, size));
+        return new PagedResponse<>(businessesPage.map(business -> {
+            var ownerName = business.getUser().getName();
+            var businessName = business.getCommercialName();
+            var status = business.getValidationStatus();
 
-        return businessesPage.map(this::mapToBusinessDTO);
+            return BusinessPending.builder()
+                    .ownerName(ownerName)
+                    .businessPendingBuilders(List.of(
+                            BusinessPending.BusinessByOwner.builder()
+                                    .id(business.getId())
+                                    .businessName(businessName)
+                                    .status(status)
+                                    .build()
+                    ))
+                    .build();
+        }));
     }
+
 
     /**
      * Aprobar o rechazar un negocio

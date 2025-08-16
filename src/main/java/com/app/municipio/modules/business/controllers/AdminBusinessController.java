@@ -2,7 +2,9 @@ package com.app.municipio.modules.business.controllers;
 
 import com.app.municipio.application.exceptions.ApResponse;
 import com.app.municipio.application.exceptions.ClientException;
+import com.app.municipio.application.utils.PagedResponse;
 import com.app.municipio.application.utils.Response;
+import com.app.municipio.modules.business.dto.BusinessPending;
 import com.app.municipio.modules.business.dto.Request.BusinessApprovalRequest;
 import com.app.municipio.modules.business.dto.Responses.BusinessDTO;
 import com.app.municipio.modules.business.services.AdminBusinessService;
@@ -25,7 +27,7 @@ public class AdminBusinessController {
 
     @Operation(summary = "Listar negocios pendientes", description = "Obtiene todos los negocios con estado 'PENDING' (paginado)")
     @GetMapping("/pending")
-    public ResponseEntity<Page<BusinessDTO>> getPendingBusinesses(
+    public ResponseEntity<PagedResponse<BusinessPending>> getPendingBusinesses(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size
     ) {
