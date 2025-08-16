@@ -69,15 +69,6 @@ public class BusinessService {
         return new PagedResponse<>(dtoPage);
     }
 
-    public PagedResponse<BusinessDTO> listPublicBusinesses(@Nullable String categoryName, Pageable pageable){
-        Page<Business> businesses = (categoryName != null)
-                ? businessRepository.findAllByCategory(categoryName, pageable)
-                : businessRepository.findAll(pageable);
-
-        Page<BusinessDTO> dtoPage = businesses.map(this::mapToPublicBusinessDTO);
-        return new PagedResponse<>(dtoPage);
-    }
-
     public String createBusiness(CreateNewBusinessDTO dto,
                                  @Nullable MultipartFile logoFile,
                                  @Nullable MultipartFile signatureFile,

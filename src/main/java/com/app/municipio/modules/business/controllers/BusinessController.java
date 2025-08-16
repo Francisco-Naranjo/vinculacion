@@ -29,29 +29,6 @@ public class BusinessController {
 
     private final BusinessService businessService;
 
-    @Operation(
-            summary = "Listar negocios públicos por categoría",
-            description = "Obtiene una lista paginada de negocios visibles públicamente. Si se proporciona `category`, filtrará por esa categoría.",
-            tags = {"Business"},
-            responses = {
-                    @ApiResponse(responseCode = "200", description = "Negocios listados exitosamente",
-                            content = @Content(mediaType = "application/json")),
-                    @ApiResponse(responseCode = "400", description = "Parámetros inválidos",
-                            content = @Content(mediaType = "application/json"))
-            }
-    )
-    @GetMapping("/public-list-by-category")
-    public ResponseEntity<ApResponse> listPublicBusinessesByCategory(
-            @Parameter(description = "Nombre de la categoría (opcional)") @RequestParam @Nullable String category,
-            @Parameter(description = "Número de página (0-index)") @RequestParam int page,
-            @Parameter(description = "Tamaño de la página") @RequestParam int size
-    ) {
-        return Response.success(
-                "Businesses listed successfully",
-                businessService.listPublicBusinesses(category, PageRequest.of(page, size))
-        );
-    }
-
     @PreAuthorize("isAuthenticated()")
     @Operation(
             summary = "Listar negocios de manera privada por categoría",

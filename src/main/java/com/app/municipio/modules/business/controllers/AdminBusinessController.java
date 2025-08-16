@@ -46,7 +46,7 @@ public class AdminBusinessController {
     }
 
     @Operation(summary = "Rechazar un negocio", description = "Rechaza un negocio pendiente de validación")
-    @DeleteMapping("/reject/{businessId}")
+    @PutMapping("/reject/{businessId}")
     public ResponseEntity<ApResponse> rejectBusiness(@PathVariable Long businessId, @RequestParam String reason) {
         try {
             service.processBusinessApproval(new BusinessApprovalRequest(businessId, false, reason));
