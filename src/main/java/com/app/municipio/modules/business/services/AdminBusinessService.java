@@ -9,6 +9,8 @@ import com.app.municipio.modules.business.dto.Responses.CategoryBusinessDTO;
 import com.app.municipio.modules.business.dto.Responses.UserBasicInfoDTO;
 import com.app.municipio.modules.business.models.Business;
 import com.app.municipio.modules.business.models.enums.ValidationStatus;
+import com.app.municipio.modules.business.models.projections.BusinessOwnerProjection;
+import com.app.municipio.modules.business.models.projections.BusinessProjection;
 import com.app.municipio.modules.business.repositories.BusinessRepository;
 import com.app.municipio.modules.users.models.AppUser;
 import com.app.municipio.utils.EmailMessages;
@@ -17,8 +19,8 @@ import com.app.municipio.utils.EmailService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,6 +28,9 @@ import org.springframework.transaction.annotation.Transactional;
 import jakarta.persistence.EntityNotFoundException;
 
 import java.util.List;
+import java.util.Map;
+
+import static java.util.stream.Collectors.groupingBy;
 
 @Log4j2
 @Service
@@ -37,26 +42,51 @@ public class AdminBusinessService {
     private final EmailService emailService;
 
     /**
-     * Lista los negocios pendientes de aprobación
+     * Lista los negocios pendientes de aprobación agrupados por usuario
+     * Usando query nativa optimizada y proyección
      */
     public PagedResponse<BusinessPending> getPendingBusinesses(int page, int size) {
-        var businessesPage = businessRepository.findByValidationStatus(ValidationStatus.PENDING, PageRequest.of(page, size));
-        return new PagedResponse<>(businessesPage.map(business -> {
-            var ownerName = business.getUser().getName();
-            var businessName = business.getCommercialName();
-            var status = business.getValidationStatus();
+        // Obtener datos agrupados directamente desde la BD
+        Page<BusinessOwnerProjection> ownersPage = businessRepository.findPendingBusinessesGroupedByOwner(
+                ValidationStatus.PENDING,
+                PageRequest.of(page, size)
+        );
 
-            return BusinessPending.builder()
-                    .ownerName(ownerName)
-                    .businessPendingBuilders(List.of(
-                            BusinessPending.BusinessByOwner.builder()
-                                    .id(business.getId())
-                                    .businessName(businessName)
-                                    .status(status)
-                                    .build()
-                    ))
-                    .build();
-        }));
+        // Obtener todos los negocios para los owners de esta página
+        List<Long> ownerIds = ownersPage.getContent()
+                .stream()
+                .map(BusinessOwnerProjection::getUserId)
+                .toList();
+
+        List<BusinessProjection> businessesForOwners = businessRepository.findBusinessesByOwnerIds(
+                ValidationStatus.PENDING,
+                ownerIds
+        );
+
+        // Agrupar por owner ID
+        Map<Long, List<BusinessProjection>> businessesByOwner = businessesForOwners
+                .stream()
+                .collect(groupingBy(BusinessProjection::getUserId));
+
+        // Mapear a DTOs
+        List<BusinessPending> result = ownersPage.getContent()
+                .stream()
+                .map(owner -> BusinessPending.builder()
+                        .ownerName(owner.getOwnerName())
+                        .identification(owner.getIdentification())
+                        .phone(owner.getPhoneNumber())
+                        .business(businessesByOwner.get(owner.getUserId())
+                                .stream()
+                                .map(b -> BusinessPending.BusinessByOwner.builder()
+                                        .id(b.getId())
+                                        .businessName(b.getCommercialName())
+                                        .status(b.getStatus())
+                                        .build())
+                                .toList())
+                        .build())
+                .toList();
+
+        return new PagedResponse<>(new PageImpl<>(result, ownersPage.getPageable(), ownersPage.getTotalElements()));
     }
 
 

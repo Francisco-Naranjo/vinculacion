@@ -5,10 +5,7 @@ import com.app.municipio.application.cloudinary.CloudinaryService;
 import com.app.municipio.application.exceptions.ClientException;
 import com.app.municipio.application.utils.PagedResponse;
 import com.app.municipio.modules.business.dto.Request.CreateNewBusinessDTO;
-import com.app.municipio.modules.business.dto.Responses.BusinessDTO;
-import com.app.municipio.modules.business.dto.Responses.BusinessPublicDTO;
-import com.app.municipio.modules.business.dto.Responses.CategoryBusinessDTO;
-import com.app.municipio.modules.business.dto.Responses.UserBasicInfoDTO;
+import com.app.municipio.modules.business.dto.Responses.*;
 import com.app.municipio.modules.business.models.Business;
 import com.app.municipio.modules.business.models.BusinessCategory;
 import com.app.municipio.modules.business.models.enums.DeliveryService;
@@ -23,6 +20,7 @@ import com.app.municipio.modules.users.services.AuthService;
 import io.micrometer.common.lang.Nullable;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -262,13 +260,33 @@ public class BusinessService {
 
 
     @Transactional(readOnly = true)
-    public PagedResponse<BusinessPublicDTO> listPublicApproved(@Nullable String categoryName, Pageable pageable) {
-        Page<Business> page = (categoryName != null && !categoryName.isBlank())
-                ? businessRepository.findAllByCategoryAndValidationStatus(categoryName, ValidationStatus.VALIDATED, pageable)
-                : businessRepository.findByValidationStatus(ValidationStatus.VALIDATED, pageable);
+    public PagedResponse<BusinessPublicCards> listPublicApproved(@Nullable String categoryName, int page, int size) {
+        Page<Business> businesses = (categoryName != null && !categoryName.isBlank())
+                ? businessRepository.findAllByCategoryAndValidationStatus(categoryName, ValidationStatus.VALIDATED, PageRequest.of(page, size))
+                : businessRepository.findByValidationStatus(ValidationStatus.VALIDATED, PageRequest.of(page, size));
+        return new PagedResponse<>(businesses.map(this::mapToPublicBusinessCards));
+    }
 
-        Page<BusinessPublicDTO> dtoPage = page.map(this::mapToPublicBusinessView);
-        return new PagedResponse<>(dtoPage);
+    private BusinessPublicCards mapToPublicBusinessCards(Business business) {
+        return BusinessPublicCards.builder()
+                .id(business.getId())
+                .commercialName(business.getCommercialName())
+                .description(business.getDescription())
+                .address(business.getAddress())
+                .phone(business.getPhone())
+                .logoUrl(business.getLogoUrl())
+                .build();
+    }
+
+    public BusinessPublicDTO getPublicBusinessDetails(Long businessId) {
+        Business business = businessRepository.findById(businessId)
+                .orElseThrow(() -> new ClientException("Business not found", HttpStatus.NOT_FOUND));
+
+        if (business.getValidationStatus() != ValidationStatus.VALIDATED) {
+            throw new ClientException("Business is not approved for public view", HttpStatus.FORBIDDEN);
+        }
+
+        return mapToPublicBusinessView(business);
     }
 
     private BusinessPublicDTO mapToPublicBusinessView(Business b) {

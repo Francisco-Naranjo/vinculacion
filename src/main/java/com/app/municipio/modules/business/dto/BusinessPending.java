@@ -15,7 +15,9 @@ import java.util.List;
 @NoArgsConstructor
 public class BusinessPending {
     private String ownerName;
-    private List<BusinessByOwner> businessPendingBuilders;
+    private String identification;
+    private String phone;
+    private List<BusinessByOwner> business;
 
     @Builder
     @Data

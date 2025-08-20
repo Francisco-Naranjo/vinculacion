@@ -1,8 +1,11 @@
 package com.app.municipio.modules.business.controllers;
 
 import com.app.municipio.application.exceptions.ApResponse;
+import com.app.municipio.application.utils.PagedResponse;
 import com.app.municipio.application.utils.Response;
 import com.app.municipio.modules.business.dto.Request.CreateNewBusinessDTO;
+import com.app.municipio.modules.business.dto.Responses.BusinessPublicCards;
+import com.app.municipio.modules.business.dto.Responses.BusinessPublicDTO;
 import com.app.municipio.modules.business.services.BusinessService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -57,34 +60,34 @@ public class BusinessController {
     @Operation(
             summary = "Crear un nuevo negocio",
             description = """
-        Permite a un usuario autenticado registrar un nuevo negocio.
-        El envío debe realizarse como `multipart/form-data` con:
-        - **business**: JSON con los datos del negocio (CreateNewBusinessDTO).
-        - **logoFile**: Imagen opcional del logo.
-        - **signatureFile**: Imagen opcional de la firma.
-        - **cedulaFile**: Imagen obligatoria de la cédula/RUC.
-        - **carrouselPhotos**: Imágenes opcionales para el carrusel (múltiples archivos).
-        ### Campos obligatorios en `business` (CreateNewBusinessDTO):
-        - `categoryId` (Long) → **NOT NULL**
-        - `commercialName` (String) → **NOT NULL**
-        - `representativeName` (String) → **NOT NULL**
-        - `phone` (String) → **NOT NULL**
-        - `email` (String) → **NOT NULL**
-        - `parishCommunitySector` (String) → **NOT NULL**
-        - `description` (String) → **NOT NULL**
-        - `productsServices` (List) → puede ser vacío pero **no nulo**
-        - `acceptsWhatsappOrders` (Boolean) → **NOT NULL**
-        - `deliveryService` (Enum: SI, NO) → **NOT NULL**
-        - `salePlace` (Enum: LOCAL_FIJO, AMBULANTE, OTRO) → **NOT NULL**
-        - `registrationDate` (LocalDate) → **NOT NULL**
-        - `address` (String) → **NOT NULL**
-        - `googleMapsCoordinates` (String) → **NOT NULL**
-        - `schedules` (List<String>) → puede ser vacío pero **no nulo**
-    
-        ### Campos opcionales en `business`:
-        - `facebook`, `instagram`, `tiktok`, `website`
-        - `udelSupportDetails`, `signatureUrl`, `cedulaFileUrl`, `logoUrl`, `validationStatus`
-    """,
+                        Permite a un usuario autenticado registrar un nuevo negocio.
+                        El envío debe realizarse como `multipart/form-data` con:
+                        - **business**: JSON con los datos del negocio (CreateNewBusinessDTO).
+                        - **logoFile**: Imagen opcional del logo.
+                        - **signatureFile**: Imagen opcional de la firma.
+                        - **cedulaFile**: Imagen obligatoria de la cédula/RUC.
+                        - **carrouselPhotos**: Imágenes opcionales para el carrusel (múltiples archivos).
+                        ### Campos obligatorios en `business` (CreateNewBusinessDTO):
+                        - `categoryId` (Long) → **NOT NULL**
+                        - `commercialName` (String) → **NOT NULL**
+                        - `representativeName` (String) → **NOT NULL**
+                        - `phone` (String) → **NOT NULL**
+                        - `email` (String) → **NOT NULL**
+                        - `parishCommunitySector` (String) → **NOT NULL**
+                        - `description` (String) → **NOT NULL**
+                        - `productsServices` (List) → puede ser vacío pero **no nulo**
+                        - `acceptsWhatsappOrders` (Boolean) → **NOT NULL**
+                        - `deliveryService` (Enum: SI, NO) → **NOT NULL**
+                        - `salePlace` (Enum: LOCAL_FIJO, AMBULANTE, OTRO) → **NOT NULL**
+                        - `registrationDate` (LocalDate) → **NOT NULL**
+                        - `address` (String) → **NOT NULL**
+                        - `googleMapsCoordinates` (String) → **NOT NULL**
+                        - `schedules` (List<String>) → puede ser vacío pero **no nulo**
+                    
+                        ### Campos opcionales en `business`:
+                        - `facebook`, `instagram`, `tiktok`, `website`
+                        - `udelSupportDetails`, `signatureUrl`, `cedulaFileUrl`, `logoUrl`, `validationStatus`
+                    """,
             tags = {"Business"},
             responses = {
                     @ApiResponse(responseCode = "201", description = "Negocio creado exitosamente"),
@@ -126,7 +129,7 @@ public class BusinessController {
             }
     )
     @GetMapping("/public/approved")
-    public ResponseEntity<ApResponse> listPublicApproved(
+    public ResponseEntity<PagedResponse<BusinessPublicCards>> listPublicApproved(
             @Parameter(description = "Nombre de la categoría (opcional)")
             @RequestParam(required = false) String category,
             @Parameter(description = "Número de página (0-index)")
@@ -134,12 +137,29 @@ public class BusinessController {
             @Parameter(description = "Tamaño de la página")
             @RequestParam(defaultValue = "10") int size
     ) {
-        return Response.success(
-                "Approved businesses listed successfully",
-                businessService.listPublicApproved(category, PageRequest.of(page, size))
+        return ResponseEntity.ok(
+                businessService.listPublicApproved(category, page, size)
         );
     }
-
-
+    @Operation(
+            summary = "Obtener negocio público por ID",
+            description = "Devuelve los detalles de un negocio público por su ID.",
+            tags = {"Business"},
+            responses = {
+                    @ApiResponse(responseCode = "200", description = "Negocio encontrado",
+                            content = @Content(mediaType = "application/json")),
+                    @ApiResponse(responseCode = "404", description = "Negocio no encontrado",
+                            content = @Content(mediaType = "application/json"))
+            }
+    )
+    @GetMapping("/public-details")
+    public ResponseEntity<BusinessPublicDTO> getPublicBusinessById(
+            @Parameter(description = "ID del negocio", required = true)
+            @RequestParam Long id
+    ) {
+        return ResponseEntity.ok(
+                businessService.getPublicBusinessDetails(id)
+        );
+    }
 }
 
