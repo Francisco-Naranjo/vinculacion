@@ -54,7 +54,7 @@ public class BusinessDTO {
 
     private String googleMapsCoordinates;
 
-    private String schedules;
+    private List<String> schedules;
 
     private String rejectionReason;
 

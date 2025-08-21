@@ -157,6 +157,8 @@ public class BusinessService {
     }
 
     private BusinessDTO mapToPrivateBusinessDTO(Business business) {
+        List<String> schedules = splitToList(business.getSchedules());
+
         return BusinessDTO.builder()
                 .id(business.getId())
                 .commercialName(business.getCommercialName())
@@ -177,7 +179,7 @@ public class BusinessService {
                 // Nuevos campos añadidos
                 .address(business.getAddress())
                 .googleMapsCoordinates(business.getGoogleMapsCoordinates())
-                .schedules(business.getSchedules())
+                .schedules(schedules)
                 .photos(
                         business.getPhotos().stream()
                                 .map(photo -> PhotoDTO.builder()
