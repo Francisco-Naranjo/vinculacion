@@ -68,5 +68,8 @@ public interface BusinessRepository extends JpaRepository<Business, Long> {
             @Param("status") ValidationStatus status,
             @Param("ownerIds") List<Long> ownerIds
     );
+    //Actualizar Negocios
+    @Query("SELECT CASE WHEN COUNT(b) > 0 THEN true ELSE false END FROM Business b WHERE b.id = :businessId AND b.user.id = :userId")
+    boolean existsByIdAndUserId(Long businessId, Long userId);
 }
 

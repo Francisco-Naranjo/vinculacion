@@ -320,5 +320,118 @@ public class BusinessService {
                         .build())
                 .build();
     }
+ /**
+     * Actualiza un negocio existente y retorna BusinessUpdateDto
+     */
+    public BusinessUpdateDto updateBusiness(Long businessId, BusinessUpdateDto updateDto) {
+        // Obtener el usuario autenticado
+        AppUser currentUser = appUserRepository.findByUsername(authService.getAuthenticatedUser().getUsername())
+                .orElseThrow(() -> new ClientException("Usuario no encontrado", HttpStatus.NOT_FOUND));
 
+        // Buscar el negocio
+        Business business = businessRepository.findById(businessId)
+                .orElseThrow(() -> new ClientException("Negocio no encontrado", HttpStatus.NOT_FOUND));
+
+        // Verificar que el usuario es el propietario del negocio
+        if (!business.getUser().getId().equals(currentUser.getId())) {
+            throw new ClientException("No tienes permisos para actualizar este negocio", HttpStatus.FORBIDDEN);
+        }
+
+        // Actualizar solo los campos permitidos
+        updateBusinessFields(business, updateDto);
+
+        // Guardar los cambios
+        Business updatedBusiness = businessRepository.save(business);
+        
+        // Retornar el DTO de actualización con los datos actualizados
+        return mapToBusinessUpdateDto(updatedBusiness);
+    }
+
+    /**
+     * Método para actualizar los campos del negocio
+     */
+    private void updateBusinessFields(Business business, BusinessUpdateDto updateDto) {
+        if (updateDto.getCommercialName() != null) {
+            business.setCommercialName(updateDto.getCommercialName());
+        }
+        
+        if (updateDto.getDescription() != null) {
+            business.setDescription(updateDto.getDescription());
+        }
+        
+        // Redes sociales
+        if (updateDto.getFacebook() != null) {
+            business.setFacebook(updateDto.getFacebook());
+        }
+        
+        if (updateDto.getInstagram() != null) {
+            business.setInstagram(updateDto.getInstagram());
+        }
+        
+        if (updateDto.getTiktok() != null) {
+            business.setTiktok(updateDto.getTiktok());
+        }
+        
+        if (updateDto.getWebsite() != null) {
+            business.setWebsite(updateDto.getWebsite());
+        }
+        
+        // Información de contacto
+        if (updateDto.getPhone() != null) {
+            business.setPhone(updateDto.getPhone());
+        }
+        
+        if (updateDto.getEmail() != null) {
+            business.setEmail(updateDto.getEmail());
+        }
+        
+        if (updateDto.getAcceptsWhatsappOrders() != null) {
+            business.setAcceptsWhatsappOrders(updateDto.getAcceptsWhatsappOrders());
+            
+            // Si acepta pedidos por WhatsApp, validar que tenga número
+            if (updateDto.getAcceptsWhatsappOrders() && 
+                (updateDto.getWhatsappNumber() == null || updateDto.getWhatsappNumber().isBlank())) {
+                throw new ClientException("Se requiere número de WhatsApp cuando se aceptan pedidos por WhatsApp", HttpStatus.BAD_REQUEST);
+            }
+        }
+        
+        if (updateDto.getWhatsappNumber() != null) {
+            business.setWhatsappNumber(updateDto.getWhatsappNumber());
+        }
+        
+        // Ubicación
+        if (updateDto.getAddress() != null) {
+            business.setAddress(updateDto.getAddress());
+        }
+        
+        if (updateDto.getGoogleMapsCoordinates() != null) {
+            business.setGoogleMapsCoordinates(updateDto.getGoogleMapsCoordinates());
+        }
+        
+        // Horarios
+        if (updateDto.getSchedules() != null) {
+            business.setSchedules(updateDto.getSchedules());
+        }
+    }
+
+    /**
+     * Método auxiliar para mapear Business a BusinessUpdateDto
+     */
+    private BusinessUpdateDto mapToBusinessUpdateDto(Business business) {
+        return BusinessUpdateDto.builder()
+                .commercialName(business.getCommercialName())
+                .description(business.getDescription())
+                .facebook(business.getFacebook())
+                .instagram(business.getInstagram())
+                .tiktok(business.getTiktok())
+                .website(business.getWebsite())
+                .phone(business.getPhone())
+                .email(business.getEmail())
+                .acceptsWhatsappOrders(business.getAcceptsWhatsappOrders())
+                .whatsappNumber(business.getWhatsappNumber())
+                .address(business.getAddress())
+                .googleMapsCoordinates(business.getGoogleMapsCoordinates())
+                .schedules(business.getSchedules())
+                .build();
+    }
 }
