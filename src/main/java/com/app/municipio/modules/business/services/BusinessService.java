@@ -13,6 +13,9 @@ import com.app.municipio.modules.business.models.enums.SalePlace;
 import com.app.municipio.modules.business.models.enums.ValidationStatus;
 import com.app.municipio.modules.business.repositories.BusinessCategoryRepository;
 import com.app.municipio.modules.business.repositories.BusinessRepository;
+import com.app.municipio.modules.photos.dto.Response.PhotoDTO;
+import com.app.municipio.modules.photos.enums.PhotoType;
+import com.app.municipio.modules.photos.models.Photo;
 import com.app.municipio.modules.users.models.AppUser;
 import com.app.municipio.modules.users.models.enums.UserRoles;
 import com.app.municipio.modules.users.repositories.UsersRepository;
@@ -28,6 +31,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -69,25 +73,21 @@ public class BusinessService {
 
     public String createBusiness(CreateNewBusinessDTO dto,
                                  @Nullable MultipartFile logoFile,
-                                 @Nullable MultipartFile signatureFile,
                                  @Nullable MultipartFile[] carrouselPhotos) {
 
         AppUser user = findAuthenticatedUser();
         BusinessCategory category = findCategoryById(dto.getCategoryId());
+        List<Photo> photos = new ArrayList<>();
 
         try {
-            String signatureUrl = uploadOptionalFile(signatureFile, "business/signatures");
-            String logoUrl = uploadOptionalFile(logoFile, "business/logos");
-            String carrouselUrls = uploadMultipleFiles(carrouselPhotos);
-            String schedulesJoined = validateAndJoinSchedules(dto.getSchedules());
+            List<String> dataLogo = uploadOptionalFile(logoFile);
+            List<List<String>> dataSlides = uploadMultipleFiles(carrouselPhotos);
 
             Business business = Business.builder()
                     .user(user)
                     .category(category)
                     .commercialName(dto.getCommercialName())
-                    .representativeName(dto.getRepresentativeName())
                     .phone(dto.getPhone())
-                    .email(dto.getEmail())
                     .parishCommunitySector(dto.getParishCommunitySector())
                     .facebook(dto.getFacebook())
                     .instagram(dto.getInstagram())
@@ -100,18 +100,44 @@ public class BusinessService {
                     .salePlace(SalePlace.valueOf(dto.getSalePlace().toUpperCase()))
                     .receivedUdelSupport(dto.getReceivedUdelSupport())
                     .udelSupportDetails(dto.getUdelSupportDetails())
-                    .signatureUrl(signatureUrl)
-                    .logoUrl(logoUrl)
                     .registrationDate(dto.getRegistrationDate())
                     .address(dto.getAddress())
                     .googleMapsCoordinates(dto.getGoogleMapsCoordinates())
-                    .carrouselImagesUrls(carrouselUrls)
-                    .schedules(schedulesJoined)
+                    .schedules(dto.getSchedules())
                     .validationStatus(ValidationStatus.PENDING)
-                    .productsServices(dto.getProductsServices())
                     .build();
+            var businessSaved = businessRepository.save(business);
 
-            businessRepository.save(business);
+            if(!dataLogo.isEmpty()){
+                var logo = Photo.builder()
+                        .url(dataLogo.get(0))
+                        .publicId(dataLogo.get(1))
+                        .fileType(dataLogo.get(2))
+                        .business(businessSaved)
+                        .photoType(PhotoType.LOGO)
+                        .build();
+
+                photos.add(logo);
+
+            }
+
+            if(!dataSlides.isEmpty()){
+                for (List<String> slideData : dataSlides) {
+                    Photo slide = Photo.builder()
+                            .url(slideData.get(0))
+                            .publicId(slideData.get(1))
+                            .fileType(slideData.get(2))
+                            .photoType(PhotoType.SLIDE)
+                            .business(businessSaved)
+                            .build();
+                    photos.add(slide);
+
+                }
+            }
+
+            businessSaved.setPhotos(photos);
+            businessRepository.save(businessSaved);
+
             return "Negocio registrado exitosamente.";
 
         } catch (IOException e) {
@@ -119,64 +145,13 @@ public class BusinessService {
         }
     }
 
-    private AppUser findAuthenticatedUser() {
-        return appUserRepository.findByUsername(authService.getAuthenticatedUser().getUsername())
-                .orElseThrow(() -> new ClientException("User not found", HttpStatus.NOT_FOUND));
-    }
-
-    private BusinessCategory findCategoryById(Long categoryId) {
-        return businessCategoryRepository.findById(categoryId)
-                .orElseThrow(() -> new ClientException("Category not found", HttpStatus.NOT_FOUND));
-    }
-
-    private String uploadOptionalFile(@Nullable MultipartFile file, String folder) throws IOException {
-        return (file != null && !file.isEmpty())
-                ? cloudinaryService.uploadFile(file, folder).getFirst()
-                : null;
-    }
-
-
-    private String uploadMultipleFiles(@Nullable MultipartFile[] files) throws IOException {
-        if (files == null) return "";
-        return Arrays.stream(files)
-                .filter(f -> f != null && !f.isEmpty())
-                .map(f -> {
-                    try {
-                        return cloudinaryService.uploadFile(f, "business/carrousel").getFirst();
-                    } catch (IOException e) {
-                        throw new RuntimeException(e);
-                    }
-                })
-                .collect(Collectors.joining("+"));
-    }
-
-    private String validateAndJoinSchedules(List<String> schedules) {
-        if (schedules == null) {
-            throw new ClientException("Schedules list cannot be null", HttpStatus.BAD_REQUEST);
-        }
-        return schedules.stream()
-                .peek(s -> {
-                    if (s == null || s.isEmpty())
-                        throw new ClientException("Schedule cannot be null or empty", HttpStatus.BAD_REQUEST);
-                    if (s.length() > 50)
-                        throw new ClientException("Schedule exceeds maximum length of 50 characters", HttpStatus.BAD_REQUEST);
-                })
-                .collect(Collectors.joining("+"));
-    }
-
     private BusinessDTO mapToPrivateBusinessDTO(Business business) {
-        List<String> carrouselImagesUrls = splitToList(business.getCarrouselImagesUrls());
-        List<String> schedules = splitToList(business.getSchedules());
-
         return BusinessDTO.builder()
                 .id(business.getId())
                 .commercialName(business.getCommercialName())
-                .representativeName(business.getRepresentativeName())
-                .email(business.getEmail())
                 .phone(business.getPhone())
                 .parishCommunitySector(business.getParishCommunitySector())
                 .description(business.getDescription())
-                .logoUrl(business.getLogoUrl())
                 .facebook(business.getFacebook())
                 .instagram(business.getInstagram())
                 .tiktok(business.getTiktok())
@@ -185,16 +160,24 @@ public class BusinessService {
                 .salePlace(business.getSalePlace())
                 .acceptsWhatsappOrders(business.getAcceptsWhatsappOrders())
                 .receivedUdelSupport(business.getReceivedUdelSupport())
-                .signatureUrl(business.getSignatureUrl())
                 .udelSupportDetails(business.getUdelSupportDetails())
                 .validationStatus(business.getValidationStatus())
                 .registrationDate(business.getRegistrationDate())
                 // Nuevos campos añadidos
                 .address(business.getAddress())
                 .googleMapsCoordinates(business.getGoogleMapsCoordinates())
-                .carrouselImagesUrls(carrouselImagesUrls)
-                .schedules(schedules)
-                .productsServices(business.getProductsServices())
+                .schedules(business.getSchedules())
+                .photos(
+                        business.getPhotos().stream()
+                                .map(photo -> PhotoDTO.builder()
+                                        .id(photo.getId())
+                                        .url(photo.getUrl())
+                                        .publicId(photo.getPublicId())
+                                        .fileType(photo.getFileType())
+                                        .photoType(photo.getPhotoType())
+                                        .build())
+                                .collect(Collectors.toList())
+                )
                 .user(UserBasicInfoDTO.builder()
                         .id(business.getUser().getId())
                         .name(business.getUser().getName())
@@ -206,56 +189,6 @@ public class BusinessService {
                         .name(business.getCategory().getName())
                         .build())
                 .build();
-    }
-
-
-    private BusinessDTO mapToPublicBusinessDTO(Business business) {
-
-        List<String> carrouselImagesUrls = splitToList(business.getCarrouselImagesUrls());
-        List<String> schedules = splitToList(business.getSchedules());
-
-        return BusinessDTO.builder()
-                .id(business.getId())
-                .commercialName(business.getCommercialName())
-                .representativeName(business.getRepresentativeName())
-                .email(business.getEmail())
-                .phone(business.getPhone())
-                .parishCommunitySector(business.getParishCommunitySector())
-                .description(business.getDescription())
-                .logoUrl(business.getLogoUrl())
-                .facebook(business.getFacebook())
-                .instagram(business.getInstagram())
-                .tiktok(business.getTiktok())
-                .website(business.getWebsite())
-                .deliveryService(business.getDeliveryService())
-                .salePlace(business.getSalePlace())
-                .acceptsWhatsappOrders(business.getAcceptsWhatsappOrders())
-                .validationStatus(business.getValidationStatus())
-                // Nuevos campos añadidos
-                .address(business.getAddress())
-                .googleMapsCoordinates(business.getGoogleMapsCoordinates())
-                .carrouselImagesUrls(carrouselImagesUrls)
-                .schedules(schedules)
-                .productsServices(business.getProductsServices())
-                // Relacionados
-                .user(UserBasicInfoDTO.builder()
-                        .id(business.getUser().getId())
-                        .name(business.getUser().getName())
-                        .email(business.getUser().getEmail())
-                        .identification(business.getUser().getIdentification())
-                        .build())
-                .category(CategoryBusinessDTO.builder()
-                        .id(business.getCategory().getId())
-                        .name(business.getCategory().getName())
-                        .build())
-                .build();
-    }
-
-    private List<String> splitToList(String value) {
-        if (value == null || value.isEmpty()) {
-            return Collections.emptyList();
-        }
-        return Arrays.asList(value.split("\\+"));
     }
 
 
@@ -274,7 +207,6 @@ public class BusinessService {
                 .description(business.getDescription())
                 .address(business.getAddress())
                 .phone(business.getPhone())
-                .logoUrl(business.getLogoUrl())
                 .build();
     }
 
@@ -290,7 +222,6 @@ public class BusinessService {
     }
 
     private BusinessPublicDTO mapToPublicBusinessView(Business b) {
-        List<String> photos = splitToList(b.getCarrouselImagesUrls());
         List<String> schedules = splitToList(b.getSchedules());
 
         //Campos que podrá ver el usuario
@@ -299,7 +230,6 @@ public class BusinessService {
                 .commercialName(b.getCommercialName())
                 .description(b.getDescription())
                 .phone(b.getPhone())
-                .email(b.getEmail())
                 .whatsappNumber(b.getWhatsappNumber())
                 .facebook(b.getFacebook())
                 .instagram(b.getInstagram())
@@ -308,8 +238,16 @@ public class BusinessService {
                 .address(b.getAddress())
                 .parishCommunitySector(b.getParishCommunitySector())
                 .googleMapsCoordinates(b.getGoogleMapsCoordinates())
-                .logoUrl(b.getLogoUrl())
-                .photos(photos)
+                .photos(
+                        b.getPhotos().stream()
+                                .map(photo -> PhotoDTO.builder()
+                                        .id(photo.getId())
+                                        .url(photo.getUrl())
+                                        .fileType(photo.getFileType())
+                                        .photoType(photo.getPhotoType())
+                                        .build())
+                                .collect(Collectors.toList())
+                )
                 .schedules(schedules)
                 .acceptsWhatsappOrders(b.getAcceptsWhatsappOrders())
                 .deliveryService(b.getDeliveryService())
@@ -320,5 +258,45 @@ public class BusinessService {
                         .build())
                 .build();
     }
+
+    private AppUser findAuthenticatedUser() {
+        return appUserRepository.findByUsername(authService.getAuthenticatedUser().getUsername())
+                .orElseThrow(() -> new ClientException("User not found", HttpStatus.NOT_FOUND));
+    }
+
+    private BusinessCategory findCategoryById(Long categoryId) {
+        return businessCategoryRepository.findById(categoryId)
+                .orElseThrow(() -> new ClientException("Category not found", HttpStatus.NOT_FOUND));
+    }
+
+    private List<String> uploadOptionalFile(@Nullable MultipartFile file) throws IOException {
+        if (file != null && !file.isEmpty()) {
+            return cloudinaryService.uploadFile(file, "business/logos");
+        } else {
+            throw new ClientException("Logo file cannot be null or empty", HttpStatus.BAD_REQUEST);
+        }
+    }
+
+
+    private List<List<String>> uploadMultipleFiles(@Nullable MultipartFile[] files) throws IOException {
+        if (files == null) throw new ClientException("Files array cannot be null", HttpStatus.BAD_REQUEST);
+        return Arrays.stream(files)
+                .filter(f -> f != null && !f.isEmpty())
+                .map(f -> {
+                    try {
+                        return cloudinaryService.uploadFile(f, "business/carrousel");
+                    } catch (IOException e) {
+                        throw new RuntimeException(e);
+                    }
+                }).toList();
+    }
+
+    private List<String> splitToList(String value) {
+        if (value == null || value.isEmpty()) {
+            return Collections.emptyList();
+        }
+        return Arrays.asList(value.split("\\+"));
+    }
+
 
 }

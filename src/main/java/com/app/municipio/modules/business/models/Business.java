@@ -3,11 +3,9 @@ package com.app.municipio.modules.business.models;
 import com.app.municipio.modules.business.models.enums.DeliveryService;
 import com.app.municipio.modules.business.models.enums.SalePlace;
 import com.app.municipio.modules.business.models.enums.ValidationStatus;
+import com.app.municipio.modules.photos.models.Photo;
 import com.app.municipio.modules.users.models.AppUser;
-import io.github.luidmidev.jakarta.validations.EquatorCi;
-import io.github.luidmidev.jakarta.validations.PhoneNumber;
 import jakarta.persistence.*;
-import jakarta.validation.constraints.Email;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -40,10 +38,6 @@ public class Business {
     @Column(name = "commercial_name", nullable = false, length = 50)
     private String commercialName;
 
-    @Column(name = "representative_name", nullable = false, length = 30)
-    private String representativeName;
-
-
     @Column(name = "description", length = 500)
     private String description;
 
@@ -64,11 +58,8 @@ public class Business {
     private String website;
 
     // Contact Information
-    @Column(name = "contact_phone", nullable = false)
+    @Column(name = "contact_phone")
     private String phone;
-
-    @Column(name = "email_address", nullable = false)
-    private String email;
 
     @Column(name = "accepts_whatsapp_orders", nullable = false)
     private Boolean acceptsWhatsappOrders;
@@ -91,17 +82,8 @@ public class Business {
     @Column(name = "udel_support_details", columnDefinition = "TEXT", length = 100)
     private String udelSupportDetails;
 
-    @Column(name = "signature_url")
-    private String signatureUrl;
-
     @Column(name = "registration_date", nullable = false)
     private LocalDate registrationDate;
-
-    @Column(name = "logo_url")
-    private String logoUrl;
-
-    @Column(name = "carrusel_images_urls", columnDefinition = "TEXT")
-    private String carrouselImagesUrls;
 
     @Column(name = "address", nullable = false)
     private String address;
@@ -112,14 +94,14 @@ public class Business {
     @Column(name = "schedules", columnDefinition = "TEXT", nullable = false)
     private String schedules;
 
-    @Column(name = "products_services", columnDefinition = "TEXT", nullable = false)
-    private String productsServices;
-
     @Column(name = "rejection_reason", columnDefinition = "TEXT")
     private String rejectionReason;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "validation_status", nullable = false)
     private ValidationStatus validationStatus;
+
+    @OneToMany(mappedBy = "business", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<Photo> photos = new ArrayList<>();
 
 }

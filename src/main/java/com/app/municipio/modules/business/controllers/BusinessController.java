@@ -103,14 +103,11 @@ public class BusinessController {
             @Parameter(description = "Logo del negocio (opcional)")
             @RequestPart(value = "logoFile", required = false) MultipartFile logoFile,
 
-            @Parameter(description = "Archivo de firma (opcional)")
-            @RequestPart(value = "signatureFile", required = false) MultipartFile signatureFile,
-
-            @Parameter(description = "Fotos para el carrusel (opcional, múltiples archivos)")
+            @Parameter(description = "Fotos para el carrusel (opcional, múltiples fotos)")
             @RequestPart(value = "carrouselPhotos", required = false) MultipartFile[] carrouselPhotos
     ) {
         try {
-            String message = businessService.createBusiness(dto, logoFile, signatureFile, carrouselPhotos);
+            String message = businessService.createBusiness(dto, logoFile, carrouselPhotos);
             return Response.success(message, HttpStatus.CREATED);
         } catch (Exception e) {
             return Response.badRequest("Error creating business: " + e.getMessage());
