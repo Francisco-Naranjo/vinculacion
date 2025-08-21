@@ -1,7 +1,10 @@
 package com.app.municipio.modules.users.services;
 
 import com.app.municipio.application.exceptions.ClientException;
+import com.app.municipio.modules.users.dto.UserResponseDto;
 import com.app.municipio.modules.users.dto.WhoAmIDto;
+
+import java.util.Optional;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -83,7 +86,31 @@ public class AdminService {
                 .orElseThrow(() -> new ClientException("Usuario no encontrado", HttpStatus.NOT_FOUND));
         return mapToDto(user);
     }
-
+    //Metodos nuevos
+    //---Encontrar por identificacion
+    public Optional<UserResponseDto> findUserByIdentification(String identification) {
+        return usersRepository.findByIdentification(identification)
+                .map(this::mapToUserResponseDto);
+    }
+    //---Encontrar por nombre o identificacion
+    public Page<UserResponseDto> searchUsersByNameOrIdentification(String searchTerm, int page, int size) {
+        Pageable pageable = PageRequest.of(page, size);
+        Page<AppUser> usersPage = usersRepository.findByNameOrIdentification(searchTerm, pageable);
+        
+        return usersPage.map(this::mapToUserResponseDto);
+    }
+    //---Obtener usuarios por estado 
+    public Page<UserResponseDto> getUsersByStatus(boolean enabled, int page, int size) {
+    Pageable pageable = PageRequest.of(page, size);
+    Page<AppUser> usersPage = usersRepository.findByEnabled(enabled, pageable);
+    
+    return usersPage.map(this::mapToUserResponseDto);
+    }
+    //--Obtener todos los usuarios
+    public Page<AppUser> getAllUsers(Pageable pageable) {
+    return usersRepository.findAll(pageable);
+    }
+   //Mapeadores
     private WhoAmIDto mapToDto(AppUser user) {
         var roles = user.getRoles().stream().map(role -> role.getAuthority().name()).toList();
         return WhoAmIDto.builder()
@@ -97,6 +124,20 @@ public class AdminService {
                 .identification(user.getIdentification())
                 .enabled(user.isEnabled())
                 .roles(roles)
+                .build();
+    }
+     private UserResponseDto mapToUserResponseDto(AppUser user) {
+        return UserResponseDto.builder()
+                .id(user.getId())
+                .name(user.getName())
+                .lastname(user.getLastname())
+                .phone(user.getPhone())
+                .address(user.getAddress())
+                .username(user.getUsername())
+                .email(user.getEmail())
+                .idType(user.getIdType())
+                .identification(user.getIdentification())
+                .enabled(user.isEnabled())
                 .build();
     }
 }

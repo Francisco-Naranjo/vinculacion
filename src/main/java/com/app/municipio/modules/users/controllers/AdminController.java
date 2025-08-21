@@ -5,14 +5,18 @@ import com.app.municipio.application.exceptions.ClientException;
 import com.app.municipio.application.utils.Response;
 import com.app.municipio.application.utils.ResponseEntityUtils;
 import com.app.municipio.modules.users.dto.DashboardStats;
+import com.app.municipio.modules.users.dto.UserResponseDto;
 import com.app.municipio.modules.users.dto.WhoAmIDto;
 import com.app.municipio.modules.users.services.DocumentsService;
 import com.app.municipio.modules.users.services.UserService;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
+import java.util.Optional;
+
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -25,6 +29,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.app.municipio.modules.users.dto.Request.UserApprovalRequest;
 import com.app.municipio.modules.users.dto.Responses.PendingUserResponse;
+import com.app.municipio.modules.users.models.AppUser;
 import com.app.municipio.modules.users.services.AdminService;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -99,98 +104,105 @@ public class AdminController {
         }
 
         @GetMapping("/get-user-identity-document")
-        @Operation(
-                summary = "Get User Identity Document",
-                description = "Retrieves the identity document file uploaded by a specific user (Admin only)",
-                tags = {"Admin"},
-                responses = {
-                        @ApiResponse(
-                                responseCode = "200",
-                                description = "Identity document retrieved successfully",
-                                content = @Content(
-                                        mediaType = "application/octet-stream",
-                                        schema = @Schema(type = "string", format = "binary")
-                                )
-                        ),
-                        @ApiResponse(
-                                responseCode = "404",
-                                description = "User not found or document not available",
-                                content = @Content(mediaType = "application/json")
-                        ),
-                        @ApiResponse(
-                                responseCode = "403",
-                                description = "Access denied - Admin role required",
-                                content = @Content(mediaType = "application/json")
-                        )
-                }
-        )
+        @Operation(summary = "Get User Identity Document", description = "Retrieves the identity document file uploaded by a specific user (Admin only)", tags = {
+                        "Admin" }, responses = {
+                                        @ApiResponse(responseCode = "200", description = "Identity document retrieved successfully", content = @Content(mediaType = "application/octet-stream", schema = @Schema(type = "string", format = "binary"))),
+                                        @ApiResponse(responseCode = "404", description = "User not found or document not available", content = @Content(mediaType = "application/json")),
+                                        @ApiResponse(responseCode = "403", description = "Access denied - Admin role required", content = @Content(mediaType = "application/json"))
+                        })
         public ResponseEntity<ByteArrayResource> getIdentityDocument(
-                @RequestParam Long userId
-        ) {
+                        @RequestParam Long userId) {
                 return ResponseEntityUtils.inlineResource(documentsService.getIdentityDocumentFile(userId));
         }
 
         @GetMapping("/get-user-certificate")
-        @Operation(
-                summary = "Get User Certificate",
-                description = "Retrieves the certificate file uploaded by the authenticated user",
-                tags = {"Admin"},
-                responses = {
-                        @ApiResponse(
-                                responseCode = "200",
-                                description = "Certificate retrieved successfully",
-                                content = @Content(
-                                        mediaType = "application/octet-stream",
-                                        schema = @Schema(type = "string", format = "binary")
-                                )
-                        ),
-                        @ApiResponse(
-                                responseCode = "404",
-                                description = "Certificate not found for the user",
-                                content = @Content(mediaType = "application/json")
-                        ),
-                        @ApiResponse(
-                                responseCode = "401",
-                                description = "Authentication required",
-                                content = @Content(mediaType = "application/json")
-                        )
-                }
-        )
+        @Operation(summary = "Get User Certificate", description = "Retrieves the certificate file uploaded by the authenticated user", tags = {
+                        "Admin" }, responses = {
+                                        @ApiResponse(responseCode = "200", description = "Certificate retrieved successfully", content = @Content(mediaType = "application/octet-stream", schema = @Schema(type = "string", format = "binary"))),
+                                        @ApiResponse(responseCode = "404", description = "Certificate not found for the user", content = @Content(mediaType = "application/json")),
+                                        @ApiResponse(responseCode = "401", description = "Authentication required", content = @Content(mediaType = "application/json"))
+                        })
 
         public ResponseEntity<ByteArrayResource> getCertificate(
-                @RequestParam Long userId
-        ) {
+                        @RequestParam Long userId) {
                 return ResponseEntityUtils.resource(documentsService.getCertificateFile(userId));
         }
 
         @GetMapping("/get-signed-document")
-        @Operation(
-                summary = "Ver documento firmado del usuario",
-                description = "Permite al administrador visualizar o descargar el documento firmado de un usuario",
-                tags = {"Admin"},
-                responses = {
-                        @ApiResponse(responseCode = "200", description = "Documento firmado obtenido exitosamente"),
-                        @ApiResponse(responseCode = "404", description = "Documento no encontrado"),
-                        @ApiResponse(responseCode = "403", description = "Solo admins pueden acceder")
-                }
-        )
+        @Operation(summary = "Ver documento firmado del usuario", description = "Permite al administrador visualizar o descargar el documento firmado de un usuario", tags = {
+                        "Admin" }, responses = {
+                                        @ApiResponse(responseCode = "200", description = "Documento firmado obtenido exitosamente"),
+                                        @ApiResponse(responseCode = "404", description = "Documento no encontrado"),
+                                        @ApiResponse(responseCode = "403", description = "Solo admins pueden acceder")
+                        })
         public ResponseEntity<ByteArrayResource> reviewSignedDocument(@RequestParam Long userId) {
                 var file = documentsService.getSignedDocumentFile(userId);
                 return ResponseEntityUtils.resource(file);
         }
 
         @GetMapping("/get-dashboard-stats")
-        @Operation(
-                summary = "Obtener estadísticas del dashboard",
-                description = "Obtiene las estadísticas del dashboard para el administrador",
-                tags = {"Admin"},
-                responses = {
-                        @ApiResponse(responseCode = "200", description = "Estadísticas obtenidas exitosamente"),
-                        @ApiResponse(responseCode = "500", description = "Error interno del servidor")
-                }
-        )
+        @Operation(summary = "Obtener estadísticas del dashboard", description = "Obtiene las estadísticas del dashboard para el administrador", tags = {
+                        "Admin" }, responses = {
+                                        @ApiResponse(responseCode = "200", description = "Estadísticas obtenidas exitosamente"),
+                                        @ApiResponse(responseCode = "500", description = "Error interno del servidor")
+                        })
         public ResponseEntity<DashboardStats> getDashboardStats() {
                 return ResponseEntity.ok(userService.getDashboardStats());
         }
 
+        // --Endpoint nuevos
+        @Operation(summary = "Buscar usuario por identificación", description = "Obtiene un usuario por su número de identificación", tags = {
+                        "Admin" }, responses = {
+                                        @ApiResponse(responseCode = "200", description = "Usuario encontrado", content = @Content(mediaType = "application/json", schema = @Schema(implementation = UserResponseDto.class))),
+                                        @ApiResponse(responseCode = "404", description = "Usuario no encontrado"),
+                                        @ApiResponse(responseCode = "400", description = "Parámetros inválidos")
+                        })
+        @GetMapping("/search/identification/{identification}")
+        public ResponseEntity<?> getUserByIdentification(@PathVariable String identification) {
+                Optional<UserResponseDto> user = service.findUserByIdentification(identification);
+                if (user.isPresent()) {
+                        return ResponseEntity.ok(user.get());
+                }
+                return Response.notFound("Usuario no encontrado con identificación: " + identification);
+        }
+
+        // Por nombre o identificacion
+        @Operation(summary = "Buscar usuarios por nombre o identificación", description = "Busca usuarios por nombre (búsqueda parcial case-insensitive) o identificación exacta", tags = {
+                        "Admin" }, responses = {
+                                        @ApiResponse(responseCode = "200", description = "Lista paginada de usuarios encontrados", content = @Content(mediaType = "application/json", schema = @Schema(implementation = UserResponseDto.class))),
+                                        @ApiResponse(responseCode = "400", description = "Parámetros de paginación inválidos")
+                        })
+        @GetMapping("/search")
+        public ResponseEntity<Page<UserResponseDto>> searchUsersByNameOrIdentification(
+                        @RequestParam String searchTerm,
+                        @RequestParam(defaultValue = "0") int page,
+                        @RequestParam(defaultValue = "10") int size) {
+                return ResponseEntity.ok(service.searchUsersByNameOrIdentification(searchTerm, page, size));
+        }
+
+        @Operation(summary = "Obtener usuarios por estado", description = "Obtiene usuarios filtrados por estado. El parámetro 'enabled' es requerido (true = aprobados, false = pendientes)", tags = {
+                        "Admin" }, responses = {
+                                        @ApiResponse(responseCode = "200", description = "Lista paginada de usuarios por estado", content = @Content(mediaType = "application/json", schema = @Schema(implementation = UserResponseDto.class))),
+                                        @ApiResponse(responseCode = "400", description = "El parámetro 'enabled' es requerido"),
+                                        @ApiResponse(responseCode = "404", description = "No se encontraron usuarios con el estado especificado")
+                        })
+        @GetMapping("/users")
+        public ResponseEntity<?> getUsersByStatus(
+                        @RequestParam(required = false) Boolean enabled,
+                        @RequestParam(defaultValue = "0") int page,
+                        @RequestParam(defaultValue = "10") int size) {
+
+                if (enabled == null) {
+                        return Response.badRequest(
+                                        "El parámetro 'enabled' es requerido (true para aprobados, false para pendientes)");
+                }
+
+                Page<UserResponseDto> users = service.getUsersByStatus(enabled, page, size);
+
+                if (users.isEmpty()) {
+                        return ResponseEntity.notFound().build();
+                }
+
+                return ResponseEntity.ok(users);
+        }
 }

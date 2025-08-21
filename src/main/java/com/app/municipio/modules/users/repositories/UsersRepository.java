@@ -28,4 +28,11 @@ public interface UsersRepository extends JpaRepository<AppUser, Long> {
     long countByEnabled(boolean enabled);
     
     Page<AppUser> findByEnabled(boolean enabled, Pageable pageable);
+     
+    Optional<AppUser> findByIdentification(String identification);
+
+    @Query("SELECT u FROM AppUser u WHERE LOWER(u.name) LIKE LOWER(CONCAT('%', :searchTerm, '%')) OR u.identification = :searchTerm")
+    Page<AppUser> findByNameOrIdentification(String searchTerm, Pageable pageable);
+
+    Page<AppUser> findAll(Pageable pageable);
 }
