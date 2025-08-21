@@ -266,7 +266,7 @@ public class BusinessService {
         AppUser currentUser = appUserRepository.findByUsername(authService.getAuthenticatedUser().getUsername())
                 .orElseThrow(() -> new ClientException("Usuario no encontrado", HttpStatus.NOT_FOUND));
 
-<<<<<<< HEAD
+
         // Buscar el negocio
         Business business = businessRepository.findById(businessId)
                 .orElseThrow(() -> new ClientException("Negocio no encontrado", HttpStatus.NOT_FOUND));
@@ -319,10 +319,7 @@ public class BusinessService {
         if (updateDto.getPhone() != null) {
             business.setPhone(updateDto.getPhone());
         }
-        
-        if (updateDto.getEmail() != null) {
-            business.setEmail(updateDto.getEmail());
-        }
+
         
         if (updateDto.getAcceptsWhatsappOrders() != null) {
             business.setAcceptsWhatsappOrders(updateDto.getAcceptsWhatsappOrders());
@@ -365,7 +362,6 @@ public class BusinessService {
                 .tiktok(business.getTiktok())
                 .website(business.getWebsite())
                 .phone(business.getPhone())
-                .email(business.getEmail())
                 .acceptsWhatsappOrders(business.getAcceptsWhatsappOrders())
                 .whatsappNumber(business.getWhatsappNumber())
                 .address(business.getAddress())
@@ -373,7 +369,7 @@ public class BusinessService {
                 .schedules(business.getSchedules())
                 .build();
     }
-=======
+
     private AppUser findAuthenticatedUser() {
         return appUserRepository.findByUsername(authService.getAuthenticatedUser().getUsername())
                 .orElseThrow(() -> new ClientException("User not found", HttpStatus.NOT_FOUND));
@@ -413,6 +409,4 @@ public class BusinessService {
         return Arrays.asList(value.split("\\+"));
     }
 
-
->>>>>>> d1b5fee7efdcf29b28116c2acc352db3dbf56da8
 }
