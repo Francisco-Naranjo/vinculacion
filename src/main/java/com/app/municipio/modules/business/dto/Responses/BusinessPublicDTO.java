@@ -2,6 +2,7 @@ package com.app.municipio.modules.business.dto.Responses;
 import com.app.municipio.modules.business.dto.Responses.CategoryBusinessDTO;
 import com.app.municipio.modules.business.models.enums.DeliveryService;
 import com.app.municipio.modules.business.models.enums.SalePlace;
+import com.app.municipio.modules.photos.dto.Response.PhotoDTO;
 import lombok.*;
 
 import java.util.List;
@@ -17,7 +18,6 @@ public class BusinessPublicDTO {
     private String description;
 
     private String phone;
-    private String email;
     private String whatsappNumber;
 
     private String facebook;
@@ -30,7 +30,7 @@ public class BusinessPublicDTO {
     private String googleMapsCoordinates;
 
     private String logoUrl;
-    private List<String> photos;
+    private List<PhotoDTO> photos;
 
     private List<String> schedules;
 

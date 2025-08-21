@@ -28,19 +28,8 @@ public class CreateNewBusinessDTO {
     @Length(min = 1, max = 50)
     private String commercialName;
 
-    @NotNull
-    @NotEmpty
-    @Length(min = 2, max = 30)
-    private String representativeName;
-
-    @NotNull
-    @NotEmpty
     @PhoneNumber
     private String phone;
-
-    @NotEmpty
-    @Email
-    private String email;
 
     @NotNull
     @NotEmpty
@@ -88,11 +77,6 @@ public class CreateNewBusinessDTO {
     private String googleMapsCoordinates;
 
     @NotNull
-    private List<String> schedules;
-
-    @NotNull
-    @NotEmpty
-    @Length(min = 1, max = 500)
-    private String productsServices;
+    private String schedules;
 }
 

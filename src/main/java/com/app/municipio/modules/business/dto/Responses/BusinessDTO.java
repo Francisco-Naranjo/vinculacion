@@ -1,10 +1,10 @@
 package com.app.municipio.modules.business.dto.Responses;
 
-import com.app.municipio.modules.business.dto.Request.ProductServiceDTO;
 import com.app.municipio.modules.business.models.enums.DeliveryService;
 import com.app.municipio.modules.business.models.enums.SalePlace;
 import com.app.municipio.modules.business.models.enums.ValidationStatus;
 
+import com.app.municipio.modules.photos.dto.Response.PhotoDTO;
 import lombok.*;
 import java.time.LocalDate;
 import java.util.List;
@@ -18,13 +18,7 @@ public class BusinessDTO {
 
     private String commercialName;
 
-    private String representativeName;
-
-    private String cedulaOrRuc;
-
     private String phone;
-
-    private String email;
 
     private String parishCommunitySector;
 
@@ -48,13 +42,7 @@ public class BusinessDTO {
 
     private String udelSupportDetails;
 
-    private String signatureUrl;
-
     private LocalDate registrationDate;
-
-    private String cedulaFileUrl;
-
-    private String logoUrl;
 
     private ValidationStatus validationStatus;
 
@@ -62,17 +50,15 @@ public class BusinessDTO {
 
     private CategoryBusinessDTO category;
 
-    // Nuevos campos añadidos
     private String address;
 
     private String googleMapsCoordinates;
 
-    private List<String> carrouselImagesUrls;
-
-    private List<String> schedules;
-
-    private String productsServices;
+    private String schedules;
 
     private String rejectionReason;
+
+    private List<PhotoDTO> photos;
+
 }
 
