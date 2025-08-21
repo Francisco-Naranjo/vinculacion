@@ -76,6 +76,6 @@ public class CreateNewBusinessDTO {
     private String googleMapsCoordinates;
 
     @NotNull
-    private String schedules;
+    private List<String> schedules;
 }
 

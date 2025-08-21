@@ -35,6 +35,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 @Service
@@ -47,6 +48,7 @@ public class BusinessService {
     private final BusinessCategoryRepository businessCategoryRepository;
     private final CloudinaryService cloudinaryService;
     private final AuthService authService;
+    private static final String WHATSAPP_GLOBAL_REGEX = "^\\+[1-9]\\d{7,14}$";
 
 
     public PagedResponse<BusinessDTO> listPrivateBusinesses(@Nullable String categoryName, Pageable pageable) {
@@ -78,10 +80,18 @@ public class BusinessService {
         AppUser user = findAuthenticatedUser();
         BusinessCategory category = findCategoryById(dto.getCategoryId());
         List<Photo> photos = new ArrayList<>();
+        List<String> dataLogo = null;
+        List<List<String>> dataSlides = null;
+        String schedulesJoined = validateAndJoinSchedules(dto.getSchedules());
 
         try {
-            List<String> dataLogo = uploadOptionalFile(logoFile);
-            List<List<String>> dataSlides = uploadMultipleFiles(carrouselPhotos);
+            if(logoFile != null) dataLogo = uploadOptionalFile(logoFile);
+            if(!(carrouselPhotos == null)) dataSlides = uploadMultipleFiles(carrouselPhotos);
+            if(!(dto.getWhatsappNumber() != null && !dto.getWhatsappNumber().isEmpty())) {
+                if (!validateWhatsapp(dto.getWhatsappNumber())) {
+                    throw new ClientException("El número de WhatsApp debe ser un número celular ecuatoriano válido (09XXXXXXXX)", HttpStatus.BAD_REQUEST);
+                }
+            }
 
             Business business = Business.builder()
                     .user(user)
@@ -103,12 +113,13 @@ public class BusinessService {
                     .registrationDate(dto.getRegistrationDate())
                     .address(dto.getAddress())
                     .googleMapsCoordinates(dto.getGoogleMapsCoordinates())
-                    .schedules(dto.getSchedules())
+                    .schedules(schedulesJoined)
                     .validationStatus(ValidationStatus.PENDING)
                     .build();
             var businessSaved = businessRepository.save(business);
 
-            if(!dataLogo.isEmpty()){
+
+            if(!(dataLogo == null)) {
                 var logo = Photo.builder()
                         .url(dataLogo.get(0))
                         .publicId(dataLogo.get(1))
@@ -121,7 +132,7 @@ public class BusinessService {
 
             }
 
-            if(!dataSlides.isEmpty()){
+            if(!(dataSlides == null)) {
                 for (List<String> slideData : dataSlides) {
                     Photo slide = Photo.builder()
                             .url(slideData.get(0))
@@ -408,5 +419,26 @@ public class BusinessService {
         }
         return Arrays.asList(value.split("\\+"));
     }
+
+    private String validateAndJoinSchedules(List<String> schedules) {
+        if (schedules == null) {
+            throw new ClientException("Schedules list cannot be null", HttpStatus.BAD_REQUEST);
+        }
+        return schedules.stream()
+                .peek(s -> {
+                    if (s == null || s.isEmpty())
+                        throw new ClientException("Schedule cannot be null or empty", HttpStatus.BAD_REQUEST);
+                    if (s.length() > 50)
+                        throw new ClientException("Schedule exceeds maximum length of 50 characters", HttpStatus.BAD_REQUEST);
+                })
+                .collect(Collectors.joining("+"));
+    }
+
+    public static boolean validateWhatsapp(String telefono) {
+        if (telefono == null || telefono.isEmpty())  throw new ClientException("El número de teléfono no puede ser nulo o vacío", HttpStatus.BAD_REQUEST);
+        if (!Pattern.matches(WHATSAPP_GLOBAL_REGEX, telefono)) throw new ClientException("El número de WhatsApp debe estar en formato internacional válido (+XXXXXXXX...)", HttpStatus.BAD_REQUEST);
+        return true;
+    }
+
 
 }
