@@ -71,5 +71,29 @@ public interface BusinessRepository extends JpaRepository<Business, Long> {
     //Actualizar Negocios
     @Query("SELECT CASE WHEN COUNT(b) > 0 THEN true ELSE false END FROM Business b WHERE b.id = :businessId AND b.user.id = :userId")
     boolean existsByIdAndUserId(Long businessId, Long userId);
+
+    /**
+     * Contar negocios por estado de validación
+     */
+    long countByValidationStatus(ValidationStatus status);
+
+    /**
+     * Método para búsqueda y filtrado
+     * Ambos parámetros son opcionales
+     */
+    @Query("""
+    SELECT b FROM Business b
+    WHERE 
+        (:status IS NULL OR b.validationStatus = :status) AND
+        (:searchTerm IS NULL OR :searchTerm = '' OR
+         LOWER(CONCAT(b.user.name, ' ', COALESCE(b.user.lastname, ''))) LIKE LOWER(CONCAT('%', :searchTerm, '%')) OR 
+         b.user.identification LIKE CONCAT('%', :searchTerm, '%') OR
+         LOWER(b.commercialName) LIKE LOWER(CONCAT('%', :searchTerm, '%')))
+    ORDER BY b.registrationDate DESC
+    """)
+    Page<Business> findBusinessesWithFilters(
+            @Param("searchTerm") String searchTerm,
+            @Param("status") ValidationStatus status,
+            Pageable pageable);
 }
 
