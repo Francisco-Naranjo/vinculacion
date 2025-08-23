@@ -16,6 +16,7 @@ import com.app.municipio.modules.business.repositories.BusinessRepository;
 import com.app.municipio.modules.photos.dto.Response.PhotoDTO;
 import com.app.municipio.modules.photos.enums.PhotoType;
 import com.app.municipio.modules.photos.models.Photo;
+import com.app.municipio.modules.photos.repository.PhotoRepository;
 import com.app.municipio.modules.users.models.AppUser;
 import com.app.municipio.modules.users.models.enums.UserRoles;
 import com.app.municipio.modules.users.repositories.UsersRepository;
@@ -48,6 +49,7 @@ public class BusinessService {
     private final BusinessCategoryRepository businessCategoryRepository;
     private final CloudinaryService cloudinaryService;
     private final AuthService authService;
+    private final PhotoRepository photoRepository;
     private static final String WHATSAPP_GLOBAL_REGEX = "^\\+[1-9]\\d{7,14}$";
 
 
@@ -214,12 +216,20 @@ public class BusinessService {
     }
 
     private BusinessPublicCards mapToPublicBusinessCards(Business business) {
+        var logoUrl = business.getPhotos() != null && !business.getPhotos().isEmpty()
+                ? business.getPhotos().stream()
+                .filter(photo -> photo.getPhotoType() == PhotoType.LOGO)
+                .findFirst()
+                .map(Photo::getUrl)
+                .orElse(null)
+                : null;
         return BusinessPublicCards.builder()
                 .id(business.getId())
                 .commercialName(business.getCommercialName())
                 .description(business.getDescription())
                 .address(business.getAddress())
                 .phone(business.getPhone())
+                .logoUrl(logoUrl)
                 .build();
     }
 

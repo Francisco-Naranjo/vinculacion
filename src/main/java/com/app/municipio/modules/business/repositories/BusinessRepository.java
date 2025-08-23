@@ -30,7 +30,7 @@ public interface BusinessRepository extends JpaRepository<Business, Long> {
     @Query("SELECT b FROM Business b WHERE b.user.id = :userId")
     List<Business> findAllByUserId(Long userId);
 
-    @Query("SELECT b FROM Business b WHERE b.id = :id AND b.category.name = :category AND b.validationStatus = :status")
+    @Query("SELECT b FROM Business b WHERE b.category.name = :category AND b.validationStatus = :status")
     Page<Business> findAllByCategoryAndValidationStatus(String category, ValidationStatus status, Pageable pageable);
 
     Optional <Business> findByIdAndValidationStatus(Long id, ValidationStatus status);
