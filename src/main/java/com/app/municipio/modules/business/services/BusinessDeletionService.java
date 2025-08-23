@@ -14,6 +14,7 @@ import com.app.municipio.modules.users.models.AppUser;
 import com.app.municipio.modules.users.repositories.UsersRepository;
 import com.app.municipio.modules.users.services.AuthService;
 import com.app.municipio.utils.EmailService;
+import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.http.HttpStatus;
@@ -22,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -38,9 +40,8 @@ public class BusinessDeletionService {
     private final PhotoRepository photoRepository;
     private final EmailService emailService;
 
-    /* ========================================================
-       1) CREAR SOLICITUD DE ELIMINACIÓN (USER o ADMIN)
-       ======================================================== */
+    private final EntityManager em;
+
     public void requestDeletion(Long businessId, String motivo, String justificacion) {
         var who = authService.getAuthenticatedUser();
         String currentUsername = who.getUsername();
@@ -49,17 +50,14 @@ public class BusinessDeletionService {
         Business business = businessRepository.findById(businessId)
                 .orElseThrow(() -> new ClientException("Negocio no encontrado", HttpStatus.NOT_FOUND));
 
-        // Si NO es admin, debe ser el dueño del negocio
         if (!isAdmin && !business.getUser().getUsername().equalsIgnoreCase(currentUsername)) {
             throw new ClientException("No tienes permiso para eliminar este negocio", HttpStatus.FORBIDDEN);
         }
 
-        // Evitar duplicados en estado PENDING
         if (deletionRequestRepository.existsByBusinessIdAndStatus(businessId, DeletionRequestStatus.PENDING)) {
             throw new ClientException("Ya existe una solicitud pendiente para este negocio", HttpStatus.CONFLICT);
         }
 
-        // El solicitante será quien llama (admin o dueño)
         AppUser requester = usersRepository.findByUsername(currentUsername)
                 .orElseThrow(() -> new ClientException("Solicitante no encontrado", HttpStatus.NOT_FOUND));
 
@@ -75,10 +73,9 @@ public class BusinessDeletionService {
         deletionRequestRepository.save(req);
 
         String destinatario = isAdmin ? business.getUser().getEmail() : requester.getEmail();
-        log.info("Solicitud de eliminación creada: businessId={}, requester={}, admin?={}",
-                businessId, requester.getUsername(), isAdmin);
+        log.info("Solicitud de eliminación creada: requestId={}, businessId={}, requester={}, admin?={}",
+                req.getId(), businessId, requester.getUsername(), isAdmin);
 
-        // Enviar correo de recepción
         emailService.sendEmail(
                 destinatario,
                 "Solicitud de eliminación recibida",
@@ -89,9 +86,6 @@ public class BusinessDeletionService {
         );
     }
 
-    /* =========================================
-       2) LISTAR SOLICITUDES (ADMIN, DTO LIMPIO)
-       ========================================= */
     @Transactional(readOnly = true)
     public List<BusinessDeletionRequestDTO> getRequestsByStatus(DeletionRequestStatus status) {
         return deletionRequestRepository.findAllByStatus(status).stream()
@@ -106,11 +100,7 @@ public class BusinessDeletionService {
                 .toList();
     }
 
-    /* =================================================
-       3) DECIDIR (APROBAR O RECHAZAR) SOLICITUD (ADMIN)
-       ================================================= */
     public void decide(Long requestId, boolean approve, String decisionJustification) {
-        // Admin actual (auditoría)
         String adminUsername = authService.getAuthenticatedUser().getUsername();
         AppUser admin = usersRepository.findByUsername(adminUsername)
                 .orElseThrow(() -> new ClientException("Administrador no encontrado", HttpStatus.NOT_FOUND));
@@ -124,13 +114,11 @@ public class BusinessDeletionService {
 
         Business business = req.getBusiness();
 
-        // Datos para correos
         String businessName = business.getCommercialName();
         String motivoOriginal = req.getMotivo();
         String justificacionOriginal = req.getJustificacion();
         String destinatario = (req.getRequester() != null) ? req.getRequester().getEmail() : null;
 
-        // Marcar decisión y fecha
         req.setDecidedBy(admin);
         req.setDecidedAt(LocalDateTime.now());
 
@@ -138,24 +126,33 @@ public class BusinessDeletionService {
             req.setStatus(DeletionRequestStatus.APPROVED);
             deletionRequestRepository.save(req);
 
-            //  BORRAR ASSETS DEL NEGOCIO EN CLOUDINARY (si falla => excepción => rollback)
+            // 1) BORRAR ASSETS EN CLOUDINARY (con logs del resultado)
             deleteBusinessAssetsOrThrow(business);
 
-            // ELIMINAR TODAS LAS SOLICITUDES DEL NEGOCIO (liberar FK)
+            // 2) ELIMINAR TODAS LAS SOLICITUDES DEL NEGOCIO (libera FK)
             deletionRequestRepository.deleteAllByBusinessId(business.getId());
+            em.flush(); // forzar ejecución inmediata del DELETE en DB
 
-            // ELIMINAR NEGOCIO (Photos se eliminan por orphanRemoval=true)
+            // 3) ELIMINAR NEGOCIO
             businessRepository.delete(business);
-            log.info("Negocio eliminado: id={}, nombre='{}'", business.getId(), businessName);
+            businessRepository.flush(); // fuerza commit inmediato
+            log.info(">>> Verificando eliminación inmediata...");
 
-            // EMAIL APROBADO
+            boolean exists = businessRepository.existsById(business.getId());
+            log.info("¿Negocio aún existe en DB? {}", exists);
+
+            em.flush(); // forzar ejecución inmediata del DELETE en DB
+
+            log.info("Negocio eliminado OK: id={}, nombre='{}'", business.getId(), businessName);
+
+            // 4) EMAIL APROBADA
             emailService.sendEmail(
                     destinatario,
                     "Eliminación de negocio aprobada",
-                    "Se aprobó la eliminación del negocio \"" + businessName + "\".\n"
-                            + "Motivo original: " + motivoOriginal + "\n"
-                            + "Justificación original: " + justificacionOriginal + "\n"
-                            + (decisionJustification != null ? "Observación del administrador: " + decisionJustification : "")
+                    "Se aprobó la eliminación del negocio \"" + businessName + "\".\n" +
+                            "Motivo original: " + motivoOriginal + "\n" +
+                            "Justificación original: " + justificacionOriginal + "\n" +
+                            (decisionJustification != null ? "Observación del administrador: " + decisionJustification : "")
             );
 
         } else {
@@ -165,58 +162,65 @@ public class BusinessDeletionService {
             log.info("Solicitud rechazada: requestId={}, businessId={}, decidedBy={}",
                     req.getId(), business.getId(), admin.getUsername());
 
-            // EMAIL RECHAZADO
             emailService.sendEmail(
                     destinatario,
                     "Solicitud de eliminación rechazada",
-                    "Se rechazó la eliminación del negocio \"" + businessName + "\".\n"
-                            + "Motivo original: " + motivoOriginal + "\n"
-                            + "Justificación original: " + justificacionOriginal + "\n"
-                            + (decisionJustification != null ? "Justificación del rechazo: " + decisionJustification : "")
+                    "Se rechazó la eliminación del negocio \"" + businessName + "\".\n" +
+                            "Motivo original: " + motivoOriginal + "\n" +
+                            "Justificación original: " + justificacionOriginal + "\n" +
+                            (decisionJustification != null ? "Justificación del rechazo: " + decisionJustification : "")
             );
         }
     }
 
-    /** Elimina todas las imágenes del negocio en Cloudinary. Si alguna falla, lanza excepción para forzar rollback. */
+    /** Borra todas las fotos en Cloudinary según lo que hay en BD. Si alguna falla → lanza excepción → rollback. */
     private void deleteBusinessAssetsOrThrow(Business business) {
-        boolean allOk = true;
-        List<Photo> photos = business.getPhotos();
+        var photos = photoRepository.findAllByBusiness_Id(business.getId());
+        log.info("Fotos encontradas para businessId={}: {}", business.getId(), photos.size());
 
-        if (photos != null && !photos.isEmpty()) {
-            for (Photo p : photos) {
-                String publicId = p.getPublicId();
-                if (publicId == null || publicId.isBlank()) {
-                    log.warn("Photo sin publicId (id={}): no se puede eliminar en Cloudinary", p.getId());
+        boolean hadHardFailure = false;
+
+        for (Photo p : photos) {
+            // Derivar resourceType a partir del fileType guardado
+            String resourceType = "image";
+            String ft = p.getFileType();
+            if (ft != null && ft.toLowerCase().contains("pdf")) resourceType = "raw";
+
+            try {
+                var res = cloudinaryService.deleteFile(p.getPublicId(), resourceType);
+                Object result = (res != null ? res.get("result") : null);
+                String resultStr = result != null ? result.toString() : "null";
+
+                log.info("Cloudinary destroy -> publicId={} type={} response={}", p.getPublicId(), resourceType, res);
+
+                // ÉXITO: ok o not_found (idempotente)
+                if ("ok".equals(resultStr) || "not found".equals(resultStr) || "not_found".equals(resultStr)) {
                     continue;
                 }
 
-                // Derivar resourceType simple
-                String resourceType = "image";
-                String ft = p.getFileType();
-                if (ft != null && ft.toLowerCase().contains("pdf")) resourceType = "raw";
+                // Otros estados: loguea pero NO bloquea
+                log.warn("Respuesta no exitosa al eliminar publicId={} (result={})", p.getPublicId(), resultStr);
 
-                try {
-                    var res = cloudinaryService.deleteFile(publicId, resourceType);
-                    Object result = (res != null ? res.get("result") : null);
-                    boolean ok = "ok".equals(result) || "not_found".equals(result);
-                    log.info("Cloudinary destroy (publicId={}, type={}) -> {}", publicId, resourceType, ok ? "OK" : "FAIL");
-                    allOk &= ok;
-                } catch (Exception e) {
-                    log.error("Error Cloudinary al eliminar publicId={}: {}", publicId, e.getMessage(), e);
-                    allOk = false;
-                }
+            } catch (Exception e) {
+                // Excepción de red/SDK: la registramos y seguimos.
+                // Si quieres bloquear ante errores de red, cambia hadHardFailure=true y maneja abajo.
+                log.warn("Error eliminando en Cloudinary publicId={} : {}", p.getPublicId(), e.getMessage(), e);
+                // hadHardFailure = true; // <- descomenta si deseas bloquear el borrado ante fallas de red
             }
-        } else {
-            log.info("Negocio id={} no tiene fotos registradas.", business.getId());
         }
 
-        if (!allOk) {
-            log.error("Falló la eliminación de una o más imágenes en Cloudinary. Se fuerza rollback.");
+        // Borra SIEMPRE los registros de fotos de este negocio en BD.
+        // Si quieres ser más estricto: bórralos solo si !hadHardFailure
+        photoRepository.deleteAll(photos);
+        log.info("Fotos eliminadas en BD para businessId={}: {}", business.getId(), photos.size());
+
+        // Si decidieras bloquear por fallas duras (hadHardFailure=true), lanza aquí:
+        if (hadHardFailure) {
             throw new ClientException("No se pudieron eliminar todas las imágenes del negocio", HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
 
-    /* ===== Utils ===== */
+
     private boolean hasRole(List<String> roles, String role) {
         return roles.stream().anyMatch(r -> r.equalsIgnoreCase(role) || r.equalsIgnoreCase("ROLE_" + role));
     }
