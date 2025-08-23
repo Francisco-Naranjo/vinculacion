@@ -212,18 +212,20 @@ public class CloudinaryService {
     public Map<String, Object> deleteFile(String publicId, String resourceType) throws IOException {
         try {
             Map<String, Object> deleteParams = ObjectUtils.asMap(
-                    "resource_type", resourceType != null ? resourceType : IMAGE_RESOURCE_TYPE
+                    "resource_type", resourceType != null ? resourceType : IMAGE_RESOURCE_TYPE,
+                    "type", "upload",
+                    "invalidate", true
             );
 
+            log.info("Cloudinary destroy -> publicId={}, resourceType={}, options={}", publicId, resourceType, deleteParams);
             Map<String, Object> result = cloudinary.uploader().destroy(publicId, deleteParams);
-            log.info("Archivo eliminado. Resultado: {}", result);
-
+            log.info("Resultado destroy: {}", result);
             return result;
-
         } catch (IOException e) {
             throw new IOException("Error al eliminar el archivo de Cloudinary: " + e.getMessage(), e);
         }
     }
+
 
     /**
      * Elimina una imagen de Cloudinary
