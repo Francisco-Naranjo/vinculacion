@@ -30,7 +30,7 @@ public interface BusinessRepository extends JpaRepository<Business, Long> {
     @Query("SELECT b FROM Business b WHERE b.user.id = :userId")
     List<Business> findAllByUserId(Long userId);
 
-    @Query("SELECT b FROM Business b WHERE b.id = :id AND b.category.name = :category AND b.validationStatus = :status")
+    @Query("SELECT b FROM Business b WHERE b.category.name = :category AND b.validationStatus = :status")
     Page<Business> findAllByCategoryAndValidationStatus(String category, ValidationStatus status, Pageable pageable);
 
     Optional <Business> findByIdAndValidationStatus(Long id, ValidationStatus status);
@@ -68,5 +68,32 @@ public interface BusinessRepository extends JpaRepository<Business, Long> {
             @Param("status") ValidationStatus status,
             @Param("ownerIds") List<Long> ownerIds
     );
+    //Actualizar Negocios
+    @Query("SELECT CASE WHEN COUNT(b) > 0 THEN true ELSE false END FROM Business b WHERE b.id = :businessId AND b.user.id = :userId")
+    boolean existsByIdAndUserId(Long businessId, Long userId);
+
+    /**
+     * Contar negocios por estado de validación
+     */
+    long countByValidationStatus(ValidationStatus status);
+
+    /**
+     * Método para búsqueda y filtrado
+     * Ambos parámetros son opcionales
+     */
+    @Query("""
+    SELECT b FROM Business b
+    WHERE 
+        (:status IS NULL OR b.validationStatus = :status) AND
+        (:searchTerm IS NULL OR :searchTerm = '' OR
+         LOWER(CONCAT(b.user.name, ' ', COALESCE(b.user.lastname, ''))) LIKE LOWER(CONCAT('%', :searchTerm, '%')) OR 
+         b.user.identification LIKE CONCAT('%', :searchTerm, '%') OR
+         LOWER(b.commercialName) LIKE LOWER(CONCAT('%', :searchTerm, '%')))
+    ORDER BY b.registrationDate DESC
+    """)
+    Page<Business> findBusinessesWithFilters(
+            @Param("searchTerm") String searchTerm,
+            @Param("status") ValidationStatus status,
+            Pageable pageable);
 }
 

@@ -47,7 +47,6 @@ public class CreateNewBusinessDTO {
     @NotNull(message = "acceptsWhatsappOrders cannot be null")
     private Boolean acceptsWhatsappOrders;
 
-    @PhoneNumber
     private String whatsappNumber;
 
     @NotNull
@@ -77,6 +76,6 @@ public class CreateNewBusinessDTO {
     private String googleMapsCoordinates;
 
     @NotNull
-    private String schedules;
+    private List<String> schedules;
 }
 

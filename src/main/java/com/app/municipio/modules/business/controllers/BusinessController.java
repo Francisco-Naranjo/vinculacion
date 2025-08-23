@@ -6,6 +6,7 @@ import com.app.municipio.application.utils.Response;
 import com.app.municipio.modules.business.dto.Request.CreateNewBusinessDTO;
 import com.app.municipio.modules.business.dto.Responses.BusinessPublicCards;
 import com.app.municipio.modules.business.dto.Responses.BusinessPublicDTO;
+import com.app.municipio.modules.business.dto.Responses.BusinessUpdateDto;
 import com.app.municipio.modules.business.services.BusinessService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -156,6 +157,35 @@ public class BusinessController {
     ) {
         return ResponseEntity.ok(
                 businessService.getPublicBusinessDetails(id)
+        );
+    }
+
+    //Actualizar
+    @PreAuthorize("isAuthenticated()")
+    @Operation(
+            summary = "Actualizar información de negocio",
+            description = "Permite a un usuario actualizar la información de su negocio. Solo se pueden actualizar campos específicos.",
+            tags = {"Business"},
+            responses = {
+                    @ApiResponse(responseCode = "200", description = "Negocio actualizado exitosamente",
+                            content = @Content(mediaType = "application/json", 
+                                    schema = @Schema(implementation = BusinessUpdateDto.class))),
+                    @ApiResponse(responseCode = "400", description = "Datos de entrada inválidos"),
+                    @ApiResponse(responseCode = "401", description = "No autenticado"),
+                    @ApiResponse(responseCode = "403", description = "No autorizado - No es el propietario del negocio"),
+                    @ApiResponse(responseCode = "404", description = "Negocio no encontrado")
+            }
+    )
+    @PutMapping("/{businessId}")
+    public ResponseEntity<ApResponse> updateBusiness(
+            @Parameter(description = "ID del negocio a actualizar") @PathVariable Long businessId,
+            @Parameter(description = "Datos para actualizar el negocio") 
+            @Valid @RequestBody BusinessUpdateDto updateDto) {
+        
+        BusinessUpdateDto updatedBusiness = businessService.updateBusiness(businessId, updateDto);
+        return Response.success(
+                "Negocio actualizado exitosamente",
+                updatedBusiness
         );
     }
 }
