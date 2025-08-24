@@ -49,7 +49,6 @@ public class BusinessService {
     private final BusinessCategoryRepository businessCategoryRepository;
     private final CloudinaryService cloudinaryService;
     private final AuthService authService;
-    private final PhotoRepository photoRepository;
     private static final String WHATSAPP_GLOBAL_REGEX = "^\\+[1-9]\\d{7,14}$";
 
 
@@ -84,7 +83,6 @@ public class BusinessService {
         List<Photo> photos = new ArrayList<>();
         List<String> dataLogo = null;
         List<List<String>> dataSlides = null;
-        String schedulesJoined = validateAndJoinSchedules(dto.getSchedules());
 
         try {
             if(logoFile != null) dataLogo = uploadOptionalFile(logoFile);
@@ -111,11 +109,10 @@ public class BusinessService {
                     .deliveryService(DeliveryService.valueOf(dto.getDeliveryService().toUpperCase()))
                     .salePlace(SalePlace.valueOf(dto.getSalePlace().toUpperCase()))
                     .receivedUdelSupport(dto.getReceivedUdelSupport())
-                    .udelSupportDetails(dto.getUdelSupportDetails())
                     .registrationDate(dto.getRegistrationDate())
                     .address(dto.getAddress())
                     .googleMapsCoordinates(dto.getGoogleMapsCoordinates())
-                    .schedules(schedulesJoined)
+                    .schedules(dto.getSchedules())
                     .validationStatus(ValidationStatus.PENDING)
                     .build();
             var businessSaved = businessRepository.save(business);
@@ -175,7 +172,6 @@ public class BusinessService {
                 .salePlace(business.getSalePlace())
                 .acceptsWhatsappOrders(business.getAcceptsWhatsappOrders())
                 .receivedUdelSupport(business.getReceivedUdelSupport())
-                .udelSupportDetails(business.getUdelSupportDetails())
                 .validationStatus(business.getValidationStatus())
                 .registrationDate(business.getRegistrationDate())
                 // Nuevos campos añadidos
@@ -430,20 +426,6 @@ public class BusinessService {
             return Collections.emptyList();
         }
         return Arrays.asList(value.split("\\+"));
-    }
-
-    private String validateAndJoinSchedules(List<String> schedules) {
-        if (schedules == null) {
-            throw new ClientException("Schedules list cannot be null", HttpStatus.BAD_REQUEST);
-        }
-        return schedules.stream()
-                .peek(s -> {
-                    if (s == null || s.isEmpty())
-                        throw new ClientException("Schedule cannot be null or empty", HttpStatus.BAD_REQUEST);
-                    if (s.length() > 50)
-                        throw new ClientException("Schedule exceeds maximum length of 50 characters", HttpStatus.BAD_REQUEST);
-                })
-                .collect(Collectors.joining("+"));
     }
 
     public static boolean validateWhatsapp(String telefono) {

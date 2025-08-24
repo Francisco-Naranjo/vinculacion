@@ -79,9 +79,6 @@ public class Business {
     @Column(name = "udel_support_received", nullable = false)
     private Boolean receivedUdelSupport;
 
-    @Column(name = "udel_support_details", columnDefinition = "TEXT", length = 100)
-    private String udelSupportDetails;
-
     @Column(name = "registration_date", nullable = false)
     private LocalDate registrationDate;
 

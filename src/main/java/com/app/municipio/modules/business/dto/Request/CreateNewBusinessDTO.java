@@ -1,14 +1,12 @@
 package com.app.municipio.modules.business.dto.Request;
 
 import io.github.luidmidev.jakarta.validations.PhoneNumber;
-import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDate;
-import java.util.List;
 
 import jakarta.validation.constraints.*;
 import lombok.*;
@@ -63,9 +61,6 @@ public class CreateNewBusinessDTO {
     @NotNull(message = "receivedUdelSupport cannot be null")
     private Boolean receivedUdelSupport;
 
-    @Length(max = 300)
-    private String udelSupportDetails;
-
     @NotNull
     private LocalDate registrationDate;
 
@@ -75,7 +70,6 @@ public class CreateNewBusinessDTO {
 
     private String googleMapsCoordinates;
 
-    @NotNull
-    private List<String> schedules;
+    private String schedules;
 }
 
