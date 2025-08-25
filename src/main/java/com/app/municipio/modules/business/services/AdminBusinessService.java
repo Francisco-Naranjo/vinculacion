@@ -238,7 +238,6 @@ public class AdminBusinessService {
                 .salePlace(business.getSalePlace())
                 .acceptsWhatsappOrders(business.getAcceptsWhatsappOrders())
                 .receivedUdelSupport(business.getReceivedUdelSupport())
-                //.udelSupportDetails(business.getUdelSupportDetails())
                 .validationStatus(business.getValidationStatus())
                 .rejectionReason(business.getRejectionReason())
                 .registrationDate(business.getRegistrationDate())
