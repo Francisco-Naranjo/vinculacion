@@ -1,8 +1,10 @@
 package com.app.municipio.modules.business.controllers;
 
 import com.app.municipio.application.exceptions.ApResponse;
+import com.app.municipio.application.exceptions.ClientException;
 import com.app.municipio.application.utils.PagedResponse;
 import com.app.municipio.application.utils.Response;
+import com.app.municipio.modules.business.dto.Request.BusinessFullUpdateDto;
 import com.app.municipio.modules.business.dto.Request.CreateNewBusinessDTO;
 import com.app.municipio.modules.business.dto.Responses.BusinessPublicCards;
 import com.app.municipio.modules.business.dto.Responses.BusinessPublicDTO;
@@ -17,6 +19,10 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Nullable;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+
+import java.io.IOException;
+import java.util.Map;
+
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -31,162 +37,137 @@ import org.springframework.web.multipart.MultipartFile;
 @Tag(name = "Business", description = "Endpoints para la gestión de negocios")
 public class BusinessController {
 
-    private final BusinessService businessService;
+        private final BusinessService businessService;
 
-    @PreAuthorize("isAuthenticated()")
-    @Operation(
-            summary = "Listar negocios de manera privada por categoría",
-            description = "Obtiene una lista paginada de negocios, filtrando según permisos del usuario autenticado. Si es un usuario común, solo ve sus propios negocios.",
-            tags = {"Business"},
-            responses = {
-                    @ApiResponse(responseCode = "200", description = "Negocios listados exitosamente",
-                            content = @Content(mediaType = "application/json")),
-                    @ApiResponse(responseCode = "401", description = "No autenticado"),
-                    @ApiResponse(responseCode = "403", description = "No autorizado")
-            }
-    )
-    @GetMapping("/private-list-by-category")
-    public ResponseEntity<ApResponse> listPrivateBusinessesByCategory(
-            @Parameter(description = "Nombre de la categoría (opcional)") @RequestParam @Nullable String category,
-            @Parameter(description = "Número de página (0-index)") @RequestParam int page,
-            @Parameter(description = "Tamaño de la página") @RequestParam int size
-    ) {
-        return Response.success(
-                "Businesses listed successfully",
-                businessService.listPrivateBusinesses(category, PageRequest.of(page, size))
-        );
-    }
-
-    @PreAuthorize("isAuthenticated()")
-    @Operation(
-            summary = "Crear un nuevo negocio",
-            description = """
-                        Permite a un usuario autenticado registrar un nuevo negocio.
-                        El envío debe realizarse como `multipart/form-data` con:
-                        - **business**: JSON con los datos del negocio (CreateNewBusinessDTO).
-                        - **logoFile**: Imagen opcional del logo.
-                        - **signatureFile**: Imagen opcional de la firma.
-                        - **cedulaFile**: Imagen obligatoria de la cédula/RUC.
-                        - **carrouselPhotos**: Imágenes opcionales para el carrusel (múltiples archivos).
-                        ### Campos obligatorios en `business` (CreateNewBusinessDTO):
-                        - `categoryId` (Long) → **NOT NULL**
-                        - `commercialName` (String) → **NOT NULL**
-                        - `representativeName` (String) → **NOT NULL**
-                        - `phone` (String) → **NOT NULL**
-                        - `email` (String) → **NOT NULL**
-                        - `parishCommunitySector` (String) → **NOT NULL**
-                        - `description` (String) → **NOT NULL**
-                        - `productsServices` (List) → puede ser vacío pero **no nulo**
-                        - `acceptsWhatsappOrders` (Boolean) → **NOT NULL**
-                        - `deliveryService` (Enum: SI, NO) → **NOT NULL**
-                        - `salePlace` (Enum: LOCAL_FIJO, AMBULANTE, OTRO) → **NOT NULL**
-                        - `registrationDate` (LocalDate) → **NOT NULL**
-                        - `address` (String) → **NOT NULL**
-                        - `googleMapsCoordinates` (String) → **NOT NULL**
-                        - `schedules` (List<String>) → puede ser vacío pero **no nulo**
-                    
-                        ### Campos opcionales en `business`:
-                        - `facebook`, `instagram`, `tiktok`, `website`
-                        - `udelSupportDetails`, `signatureUrl`, `cedulaFileUrl`, `logoUrl`, `validationStatus`
-                    """,
-            tags = {"Business"},
-            responses = {
-                    @ApiResponse(responseCode = "201", description = "Negocio creado exitosamente"),
-                    @ApiResponse(responseCode = "400", description = "Datos inválidos o error al subir archivos"),
-                    @ApiResponse(responseCode = "401", description = "No autenticado")
-            }
-    )
-    @PostMapping(value = "/create", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ResponseEntity<ApResponse> createBusiness(
-            @Parameter(description = "Datos del negocio en formato JSON", required = true, schema = @Schema(implementation = CreateNewBusinessDTO.class))
-            @RequestPart("business") @Valid CreateNewBusinessDTO dto,
-
-            @Parameter(description = "Logo del negocio (opcional)")
-            @RequestPart(value = "logoFile", required = false) MultipartFile logoFile,
-
-            @Parameter(description = "Fotos para el carrusel (opcional, múltiples fotos)")
-            @RequestPart(value = "carrouselPhotos", required = false) MultipartFile[] carrouselPhotos
-    ) {
-        try {
-            String message = businessService.createBusiness(dto, logoFile, carrouselPhotos);
-            return Response.success(message, HttpStatus.CREATED);
-        } catch (Exception e) {
-            return Response.badRequest("Error creating business: " + e.getMessage());
+        @PreAuthorize("isAuthenticated()")
+        @Operation(summary = "Listar negocios de manera privada por categoría", description = "Obtiene una lista paginada de negocios, filtrando según permisos del usuario autenticado. Si es un usuario común, solo ve sus propios negocios.", tags = {
+                        "Business" }, responses = {
+                                        @ApiResponse(responseCode = "200", description = "Negocios listados exitosamente", content = @Content(mediaType = "application/json")),
+                                        @ApiResponse(responseCode = "401", description = "No autenticado"),
+                                        @ApiResponse(responseCode = "403", description = "No autorizado")
+                        })
+        @GetMapping("/private-list-by-category")
+        public ResponseEntity<ApResponse> listPrivateBusinessesByCategory(
+                        @Parameter(description = "Nombre de la categoría (opcional)") @RequestParam @Nullable String category,
+                        @Parameter(description = "Número de página (0-index)") @RequestParam int page,
+                        @Parameter(description = "Tamaño de la página") @RequestParam int size) {
+                return Response.success(
+                                "Businesses listed successfully",
+                                businessService.listPrivateBusinesses(category, PageRequest.of(page, size)));
         }
-    }
 
-    @Operation(
-            summary = "Listar negocios públicos APROBADOS (opcional por categoría)",
-            description = "Devuelve una lista paginada de negocios con estado APROBADO. Si se envía `category`, filtra por esa categoría.",
-            tags = {"Business"},
-            responses = {
-                    @ApiResponse(responseCode = "200", description = "Listado exitoso",
-                            content = @Content(mediaType = "application/json")),
-                    @ApiResponse(responseCode = "400", description = "Parámetros inválidos",
-                            content = @Content(mediaType = "application/json"))
-            }
-    )
-    @GetMapping("/public/approved")
-    public ResponseEntity<PagedResponse<BusinessPublicCards>> listPublicApproved(
-            @Parameter(description = "Nombre de la categoría (opcional)")
-            @RequestParam(required = false) String category,
-            @Parameter(description = "Número de página (0-index)")
-            @RequestParam(defaultValue = "0") int page,
-            @Parameter(description = "Tamaño de la página")
-            @RequestParam(defaultValue = "10") int size
-    ) {
-        return ResponseEntity.ok(
-                businessService.listPublicApproved(category, page, size)
-        );
-    }
-    @Operation(
-            summary = "Obtener negocio público por ID",
-            description = "Devuelve los detalles de un negocio público por su ID.",
-            tags = {"Business"},
-            responses = {
-                    @ApiResponse(responseCode = "200", description = "Negocio encontrado",
-                            content = @Content(mediaType = "application/json")),
-                    @ApiResponse(responseCode = "404", description = "Negocio no encontrado",
-                            content = @Content(mediaType = "application/json"))
-            }
-    )
-    @GetMapping("/public-details")
-    public ResponseEntity<BusinessPublicDTO> getPublicBusinessById(
-            @Parameter(description = "ID del negocio", required = true)
-            @RequestParam Long id
-    ) {
-        return ResponseEntity.ok(
-                businessService.getPublicBusinessDetails(id)
-        );
-    }
+        @PreAuthorize("isAuthenticated()")
+        @Operation(summary = "Crear un nuevo negocio", description = """
+                            Permite a un usuario autenticado registrar un nuevo negocio.
+                            El envío debe realizarse como `multipart/form-data` con:
+                            - **business**: JSON con los datos del negocio (CreateNewBusinessDTO).
+                            - **logoFile**: Imagen opcional del logo.
+                            - **signatureFile**: Imagen opcional de la firma.
+                            - **cedulaFile**: Imagen obligatoria de la cédula/RUC.
+                            - **carrouselPhotos**: Imágenes opcionales para el carrusel (múltiples archivos).
+                            ### Campos obligatorios en `business` (CreateNewBusinessDTO):
+                            - `categoryId` (Long) → **NOT NULL**
+                            - `commercialName` (String) → **NOT NULL**
+                            - `representativeName` (String) → **NOT NULL**
+                            - `phone` (String) → **NOT NULL**
+                            - `email` (String) → **NOT NULL**
+                            - `parishCommunitySector` (String) → **NOT NULL**
+                            - `description` (String) → **NOT NULL**
+                            - `productsServices` (List) → puede ser vacío pero **no nulo**
+                            - `acceptsWhatsappOrders` (Boolean) → **NOT NULL**
+                            - `deliveryService` (Enum: SI, NO) → **NOT NULL**
+                            - `salePlace` (Enum: LOCAL_FIJO, AMBULANTE, OTRO) → **NOT NULL**
+                            - `registrationDate` (LocalDate) → **NOT NULL**
+                            - `address` (String) → **NOT NULL**
+                            - `googleMapsCoordinates` (String) → **NOT NULL**
+                            - `schedules` (List<String>) → puede ser vacío pero **no nulo**
 
-    //Actualizar
-    @PreAuthorize("isAuthenticated()")
-    @Operation(
-            summary = "Actualizar información de negocio",
-            description = "Permite a un usuario actualizar la información de su negocio. Solo se pueden actualizar campos específicos.",
-            tags = {"Business"},
-            responses = {
-                    @ApiResponse(responseCode = "200", description = "Negocio actualizado exitosamente",
-                            content = @Content(mediaType = "application/json", 
-                                    schema = @Schema(implementation = BusinessUpdateDto.class))),
-                    @ApiResponse(responseCode = "400", description = "Datos de entrada inválidos"),
-                    @ApiResponse(responseCode = "401", description = "No autenticado"),
-                    @ApiResponse(responseCode = "403", description = "No autorizado - No es el propietario del negocio"),
-                    @ApiResponse(responseCode = "404", description = "Negocio no encontrado")
-            }
-    )
-    @PutMapping("/{businessId}")
-    public ResponseEntity<ApResponse> updateBusiness(
-            @Parameter(description = "ID del negocio a actualizar") @PathVariable Long businessId,
-            @Parameter(description = "Datos para actualizar el negocio") 
-            @Valid @RequestBody BusinessUpdateDto updateDto) {
-        
-        BusinessUpdateDto updatedBusiness = businessService.updateBusiness(businessId, updateDto);
-        return Response.success(
-                "Negocio actualizado exitosamente",
-                updatedBusiness
-        );
-    }
+                            ### Campos opcionales en `business`:
+                            - `facebook`, `instagram`, `tiktok`, `website`
+                            - `udelSupportDetails`, `signatureUrl`, `cedulaFileUrl`, `logoUrl`, `validationStatus`
+                        """, tags = { "Business" }, responses = {
+                        @ApiResponse(responseCode = "201", description = "Negocio creado exitosamente"),
+                        @ApiResponse(responseCode = "400", description = "Datos inválidos o error al subir archivos"),
+                        @ApiResponse(responseCode = "401", description = "No autenticado")
+        })
+        @PostMapping(value = "/create", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+        public ResponseEntity<ApResponse> createBusiness(
+                        @Parameter(description = "Datos del negocio en formato JSON", required = true, schema = @Schema(implementation = CreateNewBusinessDTO.class)) @RequestPart("business") @Valid CreateNewBusinessDTO dto,
+
+                        @Parameter(description = "Logo del negocio (opcional)") @RequestPart(value = "logoFile", required = false) MultipartFile logoFile,
+
+                        @Parameter(description = "Fotos para el carrusel (opcional, múltiples fotos)") @RequestPart(value = "carrouselPhotos", required = false) MultipartFile[] carrouselPhotos) {
+                try {
+                        String message = businessService.createBusiness(dto, logoFile, carrouselPhotos);
+                        return Response.success(message, HttpStatus.CREATED);
+                } catch (Exception e) {
+                        return Response.badRequest("Error creating business: " + e.getMessage());
+                }
+        }
+
+        @Operation(summary = "Listar negocios públicos APROBADOS (opcional por categoría)", description = "Devuelve una lista paginada de negocios con estado APROBADO. Si se envía `category`, filtra por esa categoría.", tags = {
+                        "Business" }, responses = {
+                                        @ApiResponse(responseCode = "200", description = "Listado exitoso", content = @Content(mediaType = "application/json")),
+                                        @ApiResponse(responseCode = "400", description = "Parámetros inválidos", content = @Content(mediaType = "application/json"))
+                        })
+        @GetMapping("/public/approved")
+        public ResponseEntity<PagedResponse<BusinessPublicCards>> listPublicApproved(
+                        @Parameter(description = "Nombre de la categoría (opcional)") @RequestParam(required = false) String category,
+                        @Parameter(description = "Número de página (0-index)") @RequestParam(defaultValue = "0") int page,
+                        @Parameter(description = "Tamaño de la página") @RequestParam(defaultValue = "10") int size) {
+                return ResponseEntity.ok(
+                                businessService.listPublicApproved(category, page, size));
+        }
+
+        @Operation(summary = "Obtener negocio público por ID", description = "Devuelve los detalles de un negocio público por su ID.", tags = {
+                        "Business" }, responses = {
+                                        @ApiResponse(responseCode = "200", description = "Negocio encontrado", content = @Content(mediaType = "application/json")),
+                                        @ApiResponse(responseCode = "404", description = "Negocio no encontrado", content = @Content(mediaType = "application/json"))
+                        })
+        @GetMapping("/public-details")
+        public ResponseEntity<BusinessPublicDTO> getPublicBusinessById(
+                        @Parameter(description = "ID del negocio", required = true) @RequestParam Long id) {
+                return ResponseEntity.ok(
+                                businessService.getPublicBusinessDetails(id));
+        }
+
+        // ===================== ACTUALIZAR NEGOCIO =====================
+        @PreAuthorize("isAuthenticated()")
+        @Operation(summary = "Actualizar información de negocio rechazado", description = "Permite a un usuario actualizar todos los campos de un negocio que ha sido rechazado, incluyendo categoría, delivery, salePlace y fotos.", tags = {
+                        "Business" }, responses = {
+                                        @ApiResponse(responseCode = "200", description = "Negocio actualizado exitosamente", content = @Content(mediaType = "application/json", schema = @Schema(implementation = BusinessFullUpdateDto.class))),
+                                        @ApiResponse(responseCode = "400", description = "Datos de entrada inválidos"),
+                                        @ApiResponse(responseCode = "401", description = "No autenticado"),
+                                        @ApiResponse(responseCode = "403", description = "No autorizado - No es el propietario del negocio"),
+                                        @ApiResponse(responseCode = "404", description = "Negocio no encontrado")
+                        })
+        @PutMapping("/update-rejected/{businessId}")
+        public ResponseEntity<ApResponse> updateRejectedBusiness(
+                        @Parameter(description = "ID del negocio rechazado a actualizar") @PathVariable Long businessId,
+                        @Parameter(description = "Datos para actualizar el negocio rechazado") @Valid @ModelAttribute BusinessFullUpdateDto updateDto)
+                        throws IOException {
+                // Solo hay un método en el servicio, lo usamos para actualizar
+                var updatedBusiness = businessService.updateBusiness(businessId, updateDto);
+                return ResponseEntity.ok(new ApResponse(true, "Negocio actualizado exitosamente", updatedBusiness));
+        }
+
+        @PreAuthorize("isAuthenticated()")
+        @Operation(summary = "Actualizar información de negocio", description = "Permite a un usuario actualizar la información de su negocio. Dependiendo del estado (PENDING, APPROVED, REJECTED) solo se permiten ciertos campos.", tags = {
+                        "Business" }, responses = {
+                                        @ApiResponse(responseCode = "200", description = "Negocio actualizado exitosamente", content = @Content(mediaType = "application/json")),
+                                        @ApiResponse(responseCode = "400", description = "Datos de entrada inválidos"),
+                                        @ApiResponse(responseCode = "401", description = "No autenticado"),
+                                        @ApiResponse(responseCode = "403", description = "No autorizado - No es el propietario del negocio"),
+                                        @ApiResponse(responseCode = "404", description = "Negocio no encontrado")
+                        })
+        @PutMapping("/{businessId}")
+        public ResponseEntity<ApResponse> updateBusiness(
+                        @Parameter(description = "ID del negocio a actualizar") @PathVariable Long businessId,
+                        @Parameter(description = "Datos para actualizar el negocio") @RequestBody Map<String, Object> updateDtoRaw)
+                        throws IOException {
+                // Aquí decides internamente según el estado del negocio
+                var updatedBusiness = businessService.updateBusiness(businessId, updateDtoRaw);
+                return ResponseEntity.ok(new ApResponse(true, "Negocio actualizado exitosamente", updatedBusiness));
+        }
+
 }
-

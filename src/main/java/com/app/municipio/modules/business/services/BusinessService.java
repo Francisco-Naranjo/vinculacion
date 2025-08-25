@@ -1,9 +1,9 @@
 package com.app.municipio.modules.business.services;
 
-
 import com.app.municipio.application.cloudinary.CloudinaryService;
 import com.app.municipio.application.exceptions.ClientException;
 import com.app.municipio.application.utils.PagedResponse;
+import com.app.municipio.modules.business.dto.Request.BusinessFullUpdateDto;
 import com.app.municipio.modules.business.dto.Request.CreateNewBusinessDTO;
 import com.app.municipio.modules.business.dto.Responses.*;
 import com.app.municipio.modules.business.models.Business;
@@ -51,20 +51,18 @@ public class BusinessService {
     private final AuthService authService;
     private static final String WHATSAPP_GLOBAL_REGEX = "^\\+[1-9]\\d{7,14}$";
 
-
     public PagedResponse<BusinessDTO> listPrivateBusinesses(@Nullable String categoryName, Pageable pageable) {
         AppUser user = appUserRepository.findByUsername(authService.getAuthenticatedUser().getUsername())
                 .orElseThrow(() -> new ClientException("User not found", HttpStatus.NOT_FOUND));
 
         Page<Business> businesses;
 
-        if(user.getAuthorities().stream()
-                .anyMatch(auth -> auth.getAuthority().equalsIgnoreCase("ROLE_" + UserRoles.USER.name()))
-        ){
+        if (user.getAuthorities().stream()
+                .anyMatch(auth -> auth.getAuthority().equalsIgnoreCase("ROLE_" + UserRoles.USER.name()))) {
             businesses = (categoryName != null)
                     ? businessRepository.findAllByCategoryAndUserId(categoryName, user.getId(), pageable)
                     : businessRepository.findAllByUserId(user.getId(), pageable);
-        }else{
+        } else {
             businesses = (categoryName != null)
                     ? businessRepository.findAllByCategory(categoryName, pageable)
                     : businessRepository.findAll(pageable);
@@ -75,8 +73,8 @@ public class BusinessService {
     }
 
     public String createBusiness(CreateNewBusinessDTO dto,
-                                 @Nullable MultipartFile logoFile,
-                                 @Nullable MultipartFile[] carrouselPhotos) {
+            @Nullable MultipartFile logoFile,
+            @Nullable MultipartFile[] carrouselPhotos) {
 
         AppUser user = findAuthenticatedUser();
         BusinessCategory category = findCategoryById(dto.getCategoryId());
@@ -85,11 +83,15 @@ public class BusinessService {
         List<List<String>> dataSlides = null;
 
         try {
-            if(logoFile != null) dataLogo = uploadOptionalFile(logoFile);
-            if(!(carrouselPhotos == null)) dataSlides = uploadMultipleFiles(carrouselPhotos);
-            if(!(dto.getWhatsappNumber() != null && !dto.getWhatsappNumber().isEmpty())) {
+            if (logoFile != null)
+                dataLogo = uploadOptionalFile(logoFile);
+            if (!(carrouselPhotos == null))
+                dataSlides = uploadMultipleFiles(carrouselPhotos);
+            if (!(dto.getWhatsappNumber() != null && !dto.getWhatsappNumber().isEmpty())) {
                 if (!validateWhatsapp(dto.getWhatsappNumber())) {
-                    throw new ClientException("El número de WhatsApp debe ser un número celular ecuatoriano válido (09XXXXXXXX)", HttpStatus.BAD_REQUEST);
+                    throw new ClientException(
+                            "El número de WhatsApp debe ser un número celular ecuatoriano válido (09XXXXXXXX)",
+                            HttpStatus.BAD_REQUEST);
                 }
             }
 
@@ -117,8 +119,7 @@ public class BusinessService {
                     .build();
             var businessSaved = businessRepository.save(business);
 
-
-            if(!(dataLogo == null)) {
+            if (!(dataLogo == null)) {
                 var logo = Photo.builder()
                         .url(dataLogo.get(0))
                         .publicId(dataLogo.get(1))
@@ -131,7 +132,7 @@ public class BusinessService {
 
             }
 
-            if(!(dataSlides == null)) {
+            if (!(dataSlides == null)) {
                 for (List<String> slideData : dataSlides) {
                     Photo slide = Photo.builder()
                             .url(slideData.get(0))
@@ -187,8 +188,7 @@ public class BusinessService {
                                         .fileType(photo.getFileType())
                                         .photoType(photo.getPhotoType())
                                         .build())
-                                .collect(Collectors.toList())
-                )
+                                .collect(Collectors.toList()))
                 .user(UserBasicInfoDTO.builder()
                         .id(business.getUser().getId())
                         .name(business.getUser().getName())
@@ -202,11 +202,11 @@ public class BusinessService {
                 .build();
     }
 
-
     @Transactional(readOnly = true)
     public PagedResponse<BusinessPublicCards> listPublicApproved(@Nullable String categoryName, int page, int size) {
         Page<Business> businesses = (categoryName != null && !categoryName.isBlank())
-                ? businessRepository.findAllByCategoryAndValidationStatus(categoryName, ValidationStatus.VALIDATED, PageRequest.of(page, size))
+                ? businessRepository.findAllByCategoryAndValidationStatus(categoryName, ValidationStatus.VALIDATED,
+                        PageRequest.of(page, size))
                 : businessRepository.findByValidationStatus(ValidationStatus.VALIDATED, PageRequest.of(page, size));
         return new PagedResponse<>(businesses.map(this::mapToPublicBusinessCards));
     }
@@ -214,10 +214,10 @@ public class BusinessService {
     private BusinessPublicCards mapToPublicBusinessCards(Business business) {
         var logoUrl = business.getPhotos() != null && !business.getPhotos().isEmpty()
                 ? business.getPhotos().stream()
-                .filter(photo -> photo.getPhotoType() == PhotoType.LOGO)
-                .findFirst()
-                .map(Photo::getUrl)
-                .orElse(null)
+                        .filter(photo -> photo.getPhotoType() == PhotoType.LOGO)
+                        .findFirst()
+                        .map(Photo::getUrl)
+                        .orElse(null)
                 : null;
         return BusinessPublicCards.builder()
                 .id(business.getId())
@@ -243,7 +243,7 @@ public class BusinessService {
     private BusinessPublicDTO mapToPublicBusinessView(Business b) {
         List<String> schedules = splitToList(b.getSchedules());
 
-        //Campos que podrá ver el usuario
+        // Campos que podrá ver el usuario
         return BusinessPublicDTO.builder()
                 .id(b.getId())
                 .commercialName(b.getCommercialName())
@@ -265,8 +265,7 @@ public class BusinessService {
                                         .fileType(photo.getFileType())
                                         .photoType(photo.getPhotoType())
                                         .build())
-                                .collect(Collectors.toList())
-                )
+                                .collect(Collectors.toList()))
                 .schedules(schedules)
                 .acceptsWhatsappOrders(b.getAcceptsWhatsappOrders())
                 .deliveryService(b.getDeliveryService())
@@ -277,117 +276,178 @@ public class BusinessService {
                         .build())
                 .build();
     }
- /**
-     * Actualiza un negocio existente y retorna BusinessUpdateDto
+
+    /**
+     * Actualiza un negocio existente según su estado
      */
-    public BusinessUpdateDto updateBusiness(Long businessId, BusinessUpdateDto updateDto) {
-        // Obtener el usuario autenticado
-        AppUser currentUser = appUserRepository.findByUsername(authService.getAuthenticatedUser().getUsername())
-                .orElseThrow(() -> new ClientException("Usuario no encontrado", HttpStatus.NOT_FOUND));
+    public BusinessUpdateDto updateBusiness(Long businessId, Object updateDto) throws IOException {
+        AppUser currentUser = findAuthenticatedUser();
 
-
-        // Buscar el negocio
         Business business = businessRepository.findById(businessId)
                 .orElseThrow(() -> new ClientException("Negocio no encontrado", HttpStatus.NOT_FOUND));
 
-        // Verificar que el usuario es el propietario del negocio
         if (!business.getUser().getId().equals(currentUser.getId())) {
             throw new ClientException("No tienes permisos para actualizar este negocio", HttpStatus.FORBIDDEN);
         }
 
-        // Actualizar solo los campos permitidos
-        updateBusinessFields(business, updateDto);
+        ValidationStatus status = business.getValidationStatus();
 
-        // Guardar los cambios
+        switch (status) {
+            case PENDING -> throw new ClientException(
+                    "Su negocio está pendiente de revisión. Espere a que sea aceptado o rechazado.",
+                    HttpStatus.BAD_REQUEST);
+
+            case VALIDATED -> {
+                if (!(updateDto instanceof BusinessUpdateDto dto))
+                    throw new ClientException("DTO inválido para actualización", HttpStatus.BAD_REQUEST);
+                updateAllowedFields(business, dto);
+            }
+
+            case REJECTED -> {
+                if (!(updateDto instanceof BusinessFullUpdateDto dto))
+                    throw new ClientException("DTO inválido para actualización completa", HttpStatus.BAD_REQUEST);
+                updateAllFields(business, dto);
+            }
+        }
+
         Business updatedBusiness = businessRepository.save(business);
-        
-        // Retornar el DTO de actualización con los datos actualizados
         return mapToBusinessUpdateDto(updatedBusiness);
     }
 
     /**
-     * Método para actualizar los campos del negocio
+     * Actualiza solo los campos permitidos para negocios APROBADOS (VALIDATED)
      */
-    private void updateBusinessFields(Business business, BusinessUpdateDto updateDto) {
-        if (updateDto.getCommercialName() != null) {
-            business.setCommercialName(updateDto.getCommercialName());
-        }
-        
-        if (updateDto.getDescription() != null) {
-            business.setDescription(updateDto.getDescription());
-        }
-        
-        // Redes sociales
-        if (updateDto.getFacebook() != null) {
-            business.setFacebook(updateDto.getFacebook());
-        }
-        
-        if (updateDto.getInstagram() != null) {
-            business.setInstagram(updateDto.getInstagram());
-        }
-        
-        if (updateDto.getTiktok() != null) {
-            business.setTiktok(updateDto.getTiktok());
-        }
-        
-        if (updateDto.getWebsite() != null) {
-            business.setWebsite(updateDto.getWebsite());
-        }
-        
-        // Información de contacto
-        if (updateDto.getPhone() != null) {
-            business.setPhone(updateDto.getPhone());
-        }
+    private void updateAllowedFields(Business business, BusinessUpdateDto dto) {
+        if (dto.getCommercialName() != null)
+            business.setCommercialName(dto.getCommercialName());
+        if (dto.getDescription() != null)
+            business.setDescription(dto.getDescription());
+        if (dto.getFacebook() != null)
+            business.setFacebook(dto.getFacebook());
+        if (dto.getInstagram() != null)
+            business.setInstagram(dto.getInstagram());
+        if (dto.getTiktok() != null)
+            business.setTiktok(dto.getTiktok());
+        if (dto.getWebsite() != null)
+            business.setWebsite(dto.getWebsite());
+        if (dto.getPhone() != null)
+            business.setPhone(dto.getPhone());
 
-        
-        if (updateDto.getAcceptsWhatsappOrders() != null) {
-            business.setAcceptsWhatsappOrders(updateDto.getAcceptsWhatsappOrders());
-            
-            // Si acepta pedidos por WhatsApp, validar que tenga número
-            if (updateDto.getAcceptsWhatsappOrders() && 
-                (updateDto.getWhatsappNumber() == null || updateDto.getWhatsappNumber().isBlank())) {
-                throw new ClientException("Se requiere número de WhatsApp cuando se aceptan pedidos por WhatsApp", HttpStatus.BAD_REQUEST);
+        if (dto.getAcceptsWhatsappOrders() != null) {
+            business.setAcceptsWhatsappOrders(dto.getAcceptsWhatsappOrders());
+            if (dto.getAcceptsWhatsappOrders()
+                    && (dto.getWhatsappNumber() == null || dto.getWhatsappNumber().isBlank())) {
+                throw new ClientException("Se requiere número de WhatsApp cuando se aceptan pedidos por WhatsApp",
+                        HttpStatus.BAD_REQUEST);
             }
         }
-        
-        if (updateDto.getWhatsappNumber() != null) {
-            business.setWhatsappNumber(updateDto.getWhatsappNumber());
-        }
-        
-        // Ubicación
-        if (updateDto.getAddress() != null) {
-            business.setAddress(updateDto.getAddress());
-        }
-        
-        if (updateDto.getGoogleMapsCoordinates() != null) {
-            business.setGoogleMapsCoordinates(updateDto.getGoogleMapsCoordinates());
-        }
-        
-        // Horarios
-        if (updateDto.getSchedules() != null) {
-            business.setSchedules(updateDto.getSchedules());
-        }
+
+        if (dto.getWhatsappNumber() != null)
+            business.setWhatsappNumber(dto.getWhatsappNumber());
+        if (dto.getAddress() != null)
+            business.setAddress(dto.getAddress());
+        if (dto.getGoogleMapsCoordinates() != null)
+            business.setGoogleMapsCoordinates(dto.getGoogleMapsCoordinates());
+        if (dto.getSchedules() != null)
+            business.setSchedules(dto.getSchedules());
     }
 
     /**
-     * Método auxiliar para mapear Business a BusinessUpdateDto
+     * Actualiza todos los campos (RECHAZADO)
      */
-    private BusinessUpdateDto mapToBusinessUpdateDto(Business business) {
+    private void updateAllFields(Business business, BusinessFullUpdateDto dto) throws IOException {
+        // Actualiza campos básicos reutilizando allowedFields
+        updateAllowedFields(business, mapFullToPartial(dto));
+
+        // Actualiza categoría, delivery y salePlace
+        if (dto.getCategoryId() != null) {
+            BusinessCategory category = findCategoryById(dto.getCategoryId());
+            business.setCategory(category);
+        }
+
+        if (dto.getDeliveryService() != null)
+            business.setDeliveryService(dto.getDeliveryService());
+        if (dto.getSalePlace() != null)
+            business.setSalePlace(dto.getSalePlace());
+
+        // Gestionar fotos antiguas
+        if (dto.getLogoFile() != null || dto.getCarouselFiles() != null) {
+            // Eliminar fotos antiguas de Cloudinary
+            if (business.getPhotos() != null) {
+                for (Photo oldPhoto : business.getPhotos()) {
+                    try {
+                        cloudinaryService.deleteFile(oldPhoto.getPublicId());
+                    } catch (Exception e) {
+                        // Solo log, no bloquea actualización
+                        System.err.println("No se pudo eliminar foto antigua: " + oldPhoto.getPublicId());
+                    }
+                }
+            }
+            business.getPhotos().clear();
+        }
+
+        // Subir nuevo logo
+        List<Photo> newPhotos = new ArrayList<>();
+        if (dto.getLogoFile() != null) {
+            List<String> logoData = uploadOptionalFile(dto.getLogoFile());
+            Photo logo = Photo.builder()
+                    .url(logoData.get(0))
+                    .publicId(logoData.get(1))
+                    .fileType(logoData.get(2))
+                    .business(business)
+                    .photoType(PhotoType.LOGO)
+                    .build();
+            newPhotos.add(logo);
+        }
+
+        // Subir fotos del carrusel
+        if (dto.getCarouselFiles() != null) {
+            List<List<String>> carouselData = uploadMultipleFiles(dto.getCarouselFiles());
+            for (List<String> slideData : carouselData) {
+                Photo slide = Photo.builder()
+                        .url(slideData.get(0))
+                        .publicId(slideData.get(1))
+                        .fileType(slideData.get(2))
+                        .business(business)
+                        .photoType(PhotoType.SLIDE)
+                        .build();
+                newPhotos.add(slide);
+            }
+        }
+
+        business.setPhotos(newPhotos);
+    }
+
+    /**
+     * Convierte un BusinessFullUpdateDto a BusinessUpdateDto para reutilizar
+     * updateAllowedFields
+     */
+    private BusinessUpdateDto mapFullToPartial(BusinessFullUpdateDto fullDto) {
         return BusinessUpdateDto.builder()
-                .commercialName(business.getCommercialName())
-                .description(business.getDescription())
-                .facebook(business.getFacebook())
-                .instagram(business.getInstagram())
-                .tiktok(business.getTiktok())
-                .website(business.getWebsite())
-                .phone(business.getPhone())
-                .acceptsWhatsappOrders(business.getAcceptsWhatsappOrders())
-                .whatsappNumber(business.getWhatsappNumber())
-                .address(business.getAddress())
-                .googleMapsCoordinates(business.getGoogleMapsCoordinates())
-                .schedules(business.getSchedules())
+                .commercialName(fullDto.getCommercialName())
+                .description(fullDto.getDescription())
+                .facebook(fullDto.getFacebook())
+                .instagram(fullDto.getInstagram())
+                .tiktok(fullDto.getTiktok())
+                .website(fullDto.getWebsite())
+                .phone(fullDto.getPhone())
+                .acceptsWhatsappOrders(fullDto.getAcceptsWhatsappOrders())
+                .whatsappNumber(fullDto.getWhatsappNumber())
+                .address(fullDto.getAddress())
+                .googleMapsCoordinates(fullDto.getGoogleMapsCoordinates())
+                .schedules(fullDto.getSchedules())
                 .build();
     }
+
+    private BusinessUpdateDto mapToBusinessUpdateDto(Business business) {
+        return BusinessUpdateDto.builder().commercialName(business.getCommercialName())
+                .description(business.getDescription()).facebook(business.getFacebook())
+                .instagram(business.getInstagram()).tiktok(business.getTiktok()).website(business.getWebsite())
+                .phone(business.getPhone()).acceptsWhatsappOrders(business.getAcceptsWhatsappOrders())
+                .whatsappNumber(business.getWhatsappNumber()).address(business.getAddress())
+                .googleMapsCoordinates(business.getGoogleMapsCoordinates()).schedules(business.getSchedules()).build();
+    }
+    // Hasta aqui actualizar.
 
     private AppUser findAuthenticatedUser() {
         return appUserRepository.findByUsername(authService.getAuthenticatedUser().getUsername())
@@ -407,9 +467,9 @@ public class BusinessService {
         }
     }
 
-
     private List<List<String>> uploadMultipleFiles(@Nullable MultipartFile[] files) throws IOException {
-        if (files == null) throw new ClientException("Files array cannot be null", HttpStatus.BAD_REQUEST);
+        if (files == null)
+            throw new ClientException("Files array cannot be null", HttpStatus.BAD_REQUEST);
         return Arrays.stream(files)
                 .filter(f -> f != null && !f.isEmpty())
                 .map(f -> {
@@ -429,10 +489,12 @@ public class BusinessService {
     }
 
     public static boolean validateWhatsapp(String telefono) {
-        if (telefono == null || telefono.isEmpty())  throw new ClientException("El número de teléfono no puede ser nulo o vacío", HttpStatus.BAD_REQUEST);
-        if (!Pattern.matches(WHATSAPP_GLOBAL_REGEX, telefono)) throw new ClientException("El número de WhatsApp debe estar en formato internacional válido (+XXXXXXXX...)", HttpStatus.BAD_REQUEST);
+        if (telefono == null || telefono.isEmpty())
+            throw new ClientException("El número de teléfono no puede ser nulo o vacío", HttpStatus.BAD_REQUEST);
+        if (!Pattern.matches(WHATSAPP_GLOBAL_REGEX, telefono))
+            throw new ClientException("El número de WhatsApp debe estar en formato internacional válido (+XXXXXXXX...)",
+                    HttpStatus.BAD_REQUEST);
         return true;
     }
-
 
 }
