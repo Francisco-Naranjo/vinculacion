@@ -58,7 +58,7 @@ public class BusinessPromotionController {
 
 
 
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("permitAll()")
     @Operation(
             summary = "Listar promociones activas con o sin filtro (publico)",
             description = "Obtiene una lista de todas las promociones activas de los negocios, si no envian el tipo de promoción trae todo",
