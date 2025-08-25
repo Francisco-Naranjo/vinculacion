@@ -1,6 +1,9 @@
 package com.app.municipio.modules.business.dto.Responses;
 
-import lombok.*;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 
 @Data
 @AllArgsConstructor

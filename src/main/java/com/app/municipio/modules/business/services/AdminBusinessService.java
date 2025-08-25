@@ -15,7 +15,7 @@ import com.app.municipio.modules.photos.models.Photo;
 import com.app.municipio.modules.users.models.AppUser;
 import com.app.municipio.utils.EmailMessages;
 import com.app.municipio.utils.EmailService;
-
+import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.data.domain.Page;
@@ -25,8 +25,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import jakarta.persistence.EntityNotFoundException;
 
 import java.util.List;
 import java.util.Map;

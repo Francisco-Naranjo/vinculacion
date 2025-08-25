@@ -1,30 +1,26 @@
 package com.app.municipio.modules.users.services;
 
 import com.app.municipio.application.exceptions.ClientException;
-import com.app.municipio.modules.users.dto.UserResponseDto;
-import com.app.municipio.modules.users.dto.WhoAmIDto;
-
-import java.util.Optional;
-
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.http.HttpStatus;
-import org.springframework.stereotype.Service;
-import org.springframework.validation.annotation.Validated;
-
-import org.springframework.data.domain.Pageable;
-
 import com.app.municipio.modules.users.dto.Request.UserApprovalRequest;
 import com.app.municipio.modules.users.dto.Responses.PendingUserResponse;
+import com.app.municipio.modules.users.dto.UserResponseDto;
+import com.app.municipio.modules.users.dto.WhoAmIDto;
 import com.app.municipio.modules.users.models.AppUser;
 import com.app.municipio.modules.users.repositories.UsersRepository;
 import com.app.municipio.utils.EmailMessages;
 import com.app.municipio.utils.EmailService;
-
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.validation.annotation.Validated;
+
+import java.util.Optional;
 
 @Log4j2
 @Validated

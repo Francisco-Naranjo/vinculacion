@@ -26,7 +26,8 @@ public class BusinessPromo {
     @JoinColumn(name = "business_id")
     private Business business;
 
-    @JoinColumn(name = "business_promo_type", nullable = false)
+    @Enumerated(EnumType.STRING)
+    @Column(name = "business_promo_type", nullable = false)
     private PromoType tipoPromocion;
 
     @Column(name = "promotion_title", nullable = false, length = 50)

@@ -1,16 +1,16 @@
 package com.app.municipio.modules.business.dto.Request;
 
 import io.github.luidmidev.jakarta.validations.PhoneNumber;
+import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.hibernate.validator.constraints.Length;
 
 import java.time.LocalDate;
-
-import jakarta.validation.constraints.*;
-import lombok.*;
-import org.hibernate.validator.constraints.Length;
 
 @Data
 @AllArgsConstructor

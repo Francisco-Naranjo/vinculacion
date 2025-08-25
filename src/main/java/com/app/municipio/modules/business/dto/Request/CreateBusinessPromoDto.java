@@ -1,24 +1,21 @@
 package com.app.municipio.modules.business.dto.Request;
+
 import com.app.municipio.modules.business.models.enums.PromoType;
+import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.hibernate.validator.constraints.Length;
 
 import java.time.LocalDate;
-
-import jakarta.validation.constraints.*;
-import lombok.*;
-import org.hibernate.validator.constraints.Length;
 
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
 public class CreateBusinessPromoDto {
-
-    @NotNull
-    private Long id;
 
     @NotNull
     private Long businessId;
