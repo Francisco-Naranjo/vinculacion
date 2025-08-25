@@ -16,7 +16,6 @@ import com.app.municipio.modules.business.repositories.BusinessRepository;
 import com.app.municipio.modules.photos.dto.Response.PhotoDTO;
 import com.app.municipio.modules.photos.enums.PhotoType;
 import com.app.municipio.modules.photos.models.Photo;
-import com.app.municipio.modules.photos.repository.PhotoRepository;
 import com.app.municipio.modules.users.models.AppUser;
 import com.app.municipio.modules.users.models.enums.UserRoles;
 import com.app.municipio.modules.users.repositories.UsersRepository;

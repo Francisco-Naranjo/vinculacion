@@ -3,7 +3,6 @@ package com.app.municipio.modules.users.services;
 import com.app.municipio.modules.users.models.AppUser;
 import com.app.municipio.modules.users.repositories.UsersRepository;
 import lombok.RequiredArgsConstructor;
-
 import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.User;

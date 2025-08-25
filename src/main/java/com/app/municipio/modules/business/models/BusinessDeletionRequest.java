@@ -3,7 +3,10 @@ package com.app.municipio.modules.business.models;
 import com.app.municipio.modules.business.models.enums.DeletionRequestStatus;
 import com.app.municipio.modules.users.models.AppUser;
 import jakarta.persistence.*;
-import lombok.*;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
 

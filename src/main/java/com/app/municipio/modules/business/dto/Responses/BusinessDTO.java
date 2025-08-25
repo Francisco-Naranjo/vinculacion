@@ -3,9 +3,12 @@ package com.app.municipio.modules.business.dto.Responses;
 import com.app.municipio.modules.business.models.enums.DeliveryService;
 import com.app.municipio.modules.business.models.enums.SalePlace;
 import com.app.municipio.modules.business.models.enums.ValidationStatus;
-
 import com.app.municipio.modules.photos.dto.Response.PhotoDTO;
-import lombok.*;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
 import java.time.LocalDate;
 import java.util.List;
 

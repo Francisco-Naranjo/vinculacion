@@ -1,6 +1,10 @@
 package com.app.municipio.modules.business.dto.Responses;
+
 import com.app.municipio.modules.business.models.enums.ValidationStatus;
-import lombok.*;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 
 @Data
 @AllArgsConstructor
