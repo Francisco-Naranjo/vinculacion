@@ -5,6 +5,7 @@ import com.app.municipio.application.utils.Response;
 import com.app.municipio.modules.business.dto.Request.CreateBusinessPromoDto;
 import com.app.municipio.modules.business.models.enums.PromoType;
 import com.app.municipio.modules.business.services.BusinessPromotionService;
+import com.app.municipio.modules.users.models.AppUser;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -17,7 +18,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequiredArgsConstructor
@@ -102,13 +105,18 @@ public class BusinessPromotionController {
                     @ApiResponse(responseCode = "403", description = "No autorizado")
             }
     )
-    @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
+    @PostMapping(value = "/create", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<ApResponse> createBusinessPromo(
             @Parameter(description = "Datos de la promo en formato JSON", required = true, schema = @Schema(implementation = CreateBusinessPromoDto.class))
-            @Valid @RequestBody CreateBusinessPromoDto dto
+            @RequestPart CreateBusinessPromoDto dto,
+
+            @Parameter(description = "Foto de la promoción (JPG/PNG, max 2MB)", required = true)
+            @RequestPart MultipartFile photo,
+
+            @AuthenticationPrincipal AppUser user
     ) {
         try {
-            String message = businessPromotionService.createBusinessPromo(dto);
+            String message = businessPromotionService.createBusinessPromo(dto, photo, user.getId());
             return Response.success(message, HttpStatus.CREATED);
         } catch (Exception e) {
             return Response.badRequest("Error al crear promoción de negocio: " + e.getMessage());

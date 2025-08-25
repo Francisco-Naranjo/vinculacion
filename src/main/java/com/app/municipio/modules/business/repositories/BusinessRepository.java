@@ -37,6 +37,8 @@ public interface BusinessRepository extends JpaRepository<Business, Long> {
 
     Page<Business> findByValidationStatus(ValidationStatus validationStatus, Pageable pageable);
 
+    Optional <Business> findByIdAndUserId(Long id, Long userId);
+
     /**
      * Obtiene owners únicos con negocios pendientes - Paginado
      */
