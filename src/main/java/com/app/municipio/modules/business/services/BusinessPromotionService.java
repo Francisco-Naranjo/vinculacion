@@ -15,6 +15,7 @@ import io.micrometer.common.lang.Nullable;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -31,6 +32,7 @@ public class BusinessPromotionService {
     private final PhotoRepository photoRepository;
     private final BusinessRepository businessRepository;
 
+    @Transactional
     public String createBusinessPromo(
             @Valid CreateBusinessPromoDto dto,
             @FileType({"jpg", "jpeg", "png"})
@@ -50,12 +52,14 @@ public class BusinessPromotionService {
                 .fechaPromoFin(dto.getFechaPromoFin())
                 .condiciones(dto.getCondiciones())
                 .build();
+        // Guardar primero la promoción para evitar TransientObjectException al asociar la foto
+        businessPromo = businessPromoRep.save(businessPromo);
         try {
             if (photo != null && !photo.isEmpty()) {
                 var uploadData = cloudinaryService.uploadFile(photo, "promociones");
                 photoRepository.save(com.app.municipio.modules.photos.models.Photo.builder()
-                        .url(uploadData.get(1))
-                        .publicId(uploadData.get(0))
+                        .publicId(uploadData.get(1))
+                        .url(uploadData.get(0))
                         .fileType(uploadData.get(2))
                         .photoType(PhotoType.PROMOTION)
                         .businessPromo(businessPromo)
@@ -65,8 +69,6 @@ public class BusinessPromotionService {
         } catch (Exception e) {
             throw new IllegalArgumentException("Error al subir la foto de la promoción: " + e.getMessage());
         }
-         businessPromoRep.save(businessPromo);
-
         return "Promoción de negocio registrado exitosamente.";
     }
 
