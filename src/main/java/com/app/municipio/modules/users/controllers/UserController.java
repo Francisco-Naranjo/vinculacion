@@ -156,7 +156,7 @@ public class UserController {
 
     public ResponseEntity<ApResponse> updateUser(
             @Parameter(description = "User data")
-            @RequestPart @Valid UpdateUserDto data,
+            @RequestBody @Valid UpdateUserDto data,
             @AuthenticationPrincipal AppUser user
     ) {
         service.updateUser(data, user.getId());
