@@ -42,6 +42,6 @@ public class Photo {
 
     @ManyToOne
     @JoinColumn(name = "promotion_id")
-    private BusinessPromo promotion;
+    private BusinessPromo businessPromo;
 
 }

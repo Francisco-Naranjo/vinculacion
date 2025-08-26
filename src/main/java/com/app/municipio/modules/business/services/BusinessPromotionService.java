@@ -58,7 +58,7 @@ public class BusinessPromotionService {
                         .publicId(uploadData.get(0))
                         .fileType(uploadData.get(2))
                         .photoType(PhotoType.PROMOTION)
-                        .promotion(businessPromo)
+                        .businessPromo(businessPromo)
                         .business(business)
                         .build());
             }
@@ -86,6 +86,7 @@ public class BusinessPromotionService {
                         .tituloPromocion(entity.getTituloPromocion())
                         .tipoPromocion(entity.getTipoPromocion())
                         .businessId(entity.getBusiness().getId())
+                        .businessImageUrl(entity.getPhotos().getFirst().getUrl())
                         .businessName(entity.getBusiness().getCommercialName())
                         .build())
                 .toList();
