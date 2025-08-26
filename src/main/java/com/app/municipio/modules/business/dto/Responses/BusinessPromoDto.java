@@ -20,5 +20,6 @@ public class BusinessPromoDto {
     private String tituloPromocion;
     private LocalDate fechaPromoInicio;
     private LocalDate fechaPromoFin;
+    private String businessImageUrl;
     private String condiciones;
 }

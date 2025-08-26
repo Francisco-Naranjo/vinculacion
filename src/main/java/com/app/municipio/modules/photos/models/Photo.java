@@ -1,6 +1,7 @@
 package com.app.municipio.modules.photos.models;
 
 import com.app.municipio.modules.business.models.Business;
+import com.app.municipio.modules.business.models.BusinessPromo;
 import com.app.municipio.modules.photos.enums.PhotoType;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
@@ -38,4 +39,9 @@ public class Photo {
     @ManyToOne
     @JoinColumn(name = "business_id", nullable = false)
     private Business business;
+
+    @ManyToOne
+    @JoinColumn(name = "promotion_id")
+    private BusinessPromo promotion;
+
 }

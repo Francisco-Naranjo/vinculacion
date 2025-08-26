@@ -8,6 +8,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDate;
+import java.util.List;
 
 @Data
 @AllArgsConstructor
@@ -41,5 +42,8 @@ public class BusinessPromo {
 
     @Column(name = "conditions", nullable = false, length = 50)
     private String condiciones;
+
+    @OneToMany(mappedBy = "businessPromo", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List <com.app.municipio.modules.photos.models.Photo> photos;
 }
 

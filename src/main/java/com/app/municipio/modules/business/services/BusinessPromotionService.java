@@ -41,20 +41,6 @@ public class BusinessPromotionService {
             throw new IllegalArgumentException("Fecha inicio debe ser mayor a la fecha fin");
         }
         var business = businessRepository.findByIdAndUserId(dto.getBusinessId(), userId).orElseThrow(() -> new IllegalArgumentException("Negocio no encontrado o no pertenece al usuario"));
-        try {
-            if (photo != null && !photo.isEmpty()) {
-                var uploadData = cloudinaryService.uploadFile(photo, "promociones");
-                photoRepository.save(com.app.municipio.modules.photos.models.Photo.builder()
-                        .url(uploadData.get(1))
-                        .publicId(uploadData.get(0))
-                        .fileType(uploadData.get(2))
-                        .photoType(PhotoType.PROMOTION)
-                        .business(business)
-                        .build());
-            }
-        } catch (Exception e) {
-            throw new IllegalArgumentException("Error al subir la foto de la promoción: " + e.getMessage());
-        }
 
         BusinessPromo businessPromo = BusinessPromo.builder()
                 .business(business)
@@ -64,9 +50,22 @@ public class BusinessPromotionService {
                 .fechaPromoFin(dto.getFechaPromoFin())
                 .condiciones(dto.getCondiciones())
                 .build();
-        var businessPromoSaved = businessPromoRep.save(businessPromo);
-
-        businessPromoRep.save(businessPromoSaved);
+        try {
+            if (photo != null && !photo.isEmpty()) {
+                var uploadData = cloudinaryService.uploadFile(photo, "promociones");
+                photoRepository.save(com.app.municipio.modules.photos.models.Photo.builder()
+                        .url(uploadData.get(1))
+                        .publicId(uploadData.get(0))
+                        .fileType(uploadData.get(2))
+                        .photoType(PhotoType.PROMOTION)
+                        .promotion(businessPromo)
+                        .business(business)
+                        .build());
+            }
+        } catch (Exception e) {
+            throw new IllegalArgumentException("Error al subir la foto de la promoción: " + e.getMessage());
+        }
+         businessPromoRep.save(businessPromo);
 
         return "Promoción de negocio registrado exitosamente.";
     }
@@ -109,6 +108,7 @@ public class BusinessPromotionService {
                         .tituloPromocion(entity.getTituloPromocion())
                         .tipoPromocion(entity.getTipoPromocion())
                         .businessId(entity.getBusiness().getId())
+                        .businessImageUrl(entity.getPhotos().getFirst().getUrl())
                         .businessName(entity.getBusiness().getCommercialName())
                         .build())
                 .toList();
