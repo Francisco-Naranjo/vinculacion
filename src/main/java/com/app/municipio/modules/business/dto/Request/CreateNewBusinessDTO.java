@@ -71,5 +71,8 @@ public class CreateNewBusinessDTO {
     private String googleMapsCoordinates;
 
     private String schedules;
+
+    @NotNull
+    private Long parishId;
 }
 

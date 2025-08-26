@@ -102,4 +102,8 @@ public class Business {
     @OneToMany(mappedBy = "business", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Photo> photos = new ArrayList<>();
 
+    @ManyToOne
+    @JoinColumn(name = "parish_id")
+    private Parishes parish;
+
 }

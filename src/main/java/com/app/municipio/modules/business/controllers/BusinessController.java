@@ -9,6 +9,8 @@ import com.app.municipio.modules.business.dto.Request.CreateNewBusinessDTO;
 import com.app.municipio.modules.business.dto.Responses.BusinessPublicCards;
 import com.app.municipio.modules.business.dto.Responses.BusinessPublicDTO;
 import com.app.municipio.modules.business.dto.Responses.BusinessUpdateDto;
+import com.app.municipio.modules.business.dto.Responses.ParishesDto;
+import com.app.municipio.modules.business.models.enums.ParishType;
 import com.app.municipio.modules.business.services.BusinessService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -21,6 +23,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 import java.io.IOException;
+import java.util.List;
 import java.util.Map;
 
 import org.springframework.data.domain.PageRequest;
@@ -168,4 +171,16 @@ public class BusinessController {
                 return ResponseEntity.ok(new ApResponse(true, "Negocio actualizado exitosamente", updatedBusiness));
         }
 
+        @PreAuthorize("permitAll()")
+        @Operation(summary = "Listar parroquias por zona", description = "Devuelve una lista de parroquias filtradas por tipo de zona (URBANA o RURAL).", tags = {
+                        "Business" }, responses = {
+                                        @ApiResponse(responseCode = "200", description = "Listado exitoso", content = @Content(mediaType = "application/json")),
+                                        @ApiResponse(responseCode = "400", description = "Parámetros inválidos", content = @Content(mediaType = "application/json"))
+                        })
+        @GetMapping("/list-parish")
+        public ResponseEntity<List<ParishesDto>> listParishes(
+                @RequestParam ParishType type
+                ) {
+                return ResponseEntity.ok(businessService.getParishesByZone(type));
+        }
 }

@@ -9,10 +9,12 @@ import com.app.municipio.modules.business.dto.Responses.*;
 import com.app.municipio.modules.business.models.Business;
 import com.app.municipio.modules.business.models.BusinessCategory;
 import com.app.municipio.modules.business.models.enums.DeliveryService;
+import com.app.municipio.modules.business.models.enums.ParishType;
 import com.app.municipio.modules.business.models.enums.SalePlace;
 import com.app.municipio.modules.business.models.enums.ValidationStatus;
 import com.app.municipio.modules.business.repositories.BusinessCategoryRepository;
 import com.app.municipio.modules.business.repositories.BusinessRepository;
+import com.app.municipio.modules.business.repositories.ParishesRepository;
 import com.app.municipio.modules.photos.dto.Response.PhotoDTO;
 import com.app.municipio.modules.photos.enums.PhotoType;
 import com.app.municipio.modules.photos.models.Photo;
@@ -46,6 +48,7 @@ public class BusinessService {
     private final BusinessRepository businessRepository;
     private final UsersRepository appUserRepository;
     private final BusinessCategoryRepository businessCategoryRepository;
+    private final ParishesRepository parishesRepository;
     private final CloudinaryService cloudinaryService;
     private final AuthService authService;
     private static final String WHATSAPP_GLOBAL_REGEX = "^\\+[1-9]\\d{7,14}$";
@@ -93,6 +96,8 @@ public class BusinessService {
                             HttpStatus.BAD_REQUEST);
                 }
             }
+            var parish = parishesRepository.findById(dto.getParishId())
+                    .orElseThrow(() -> new ClientException("Parish not found", HttpStatus.NOT_FOUND));
 
             Business business = Business.builder()
                     .user(user)
@@ -114,6 +119,7 @@ public class BusinessService {
                     .address(dto.getAddress())
                     .googleMapsCoordinates(dto.getGoogleMapsCoordinates())
                     .schedules(dto.getSchedules())
+                    .parish(parish)
                     .validationStatus(ValidationStatus.PENDING)
                     .build();
             var businessSaved = businessRepository.save(business);
@@ -493,6 +499,16 @@ public class BusinessService {
             throw new ClientException("El número de WhatsApp debe estar en formato internacional válido (+XXXXXXXX...)",
                     HttpStatus.BAD_REQUEST);
         return true;
+    }
+
+    public List<ParishesDto> getParishesByZone(ParishType parishType) {
+        return parishesRepository.findAllByParishType(parishType).stream()
+                .map(parish -> ParishesDto.builder()
+                        .id(parish.getId())
+                        .name(parish.getName())
+                        .type(parish.getParishType())
+                        .build())
+                .toList();
     }
 
 }

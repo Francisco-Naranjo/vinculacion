@@ -1,5 +1,8 @@
 package com.app.municipio.application.context;
 
+import com.app.municipio.modules.business.models.Parishes;
+import com.app.municipio.modules.business.models.enums.ParishType;
+import com.app.municipio.modules.business.repositories.ParishesRepository;
 import com.app.municipio.modules.users.models.AppUser;
 import com.app.municipio.modules.users.models.Authorities;
 import com.app.municipio.modules.users.models.enums.UserRoles;
@@ -12,9 +15,14 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.annotation.Transactional;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.core.io.ClassPathResource;
 
+import java.io.IOException;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 @Log4j2
@@ -26,6 +34,7 @@ public class ContextApplication {
     private final UsersRepository userRepository;
     private final AuthoritiesRepository authorityRepository;
     private final PasswordEncoder passwordEncoder;
+    private final ParishesRepository parishesRepository;
 
     @Value("${user.admin.email}")
     private String emailAdmin;
@@ -39,6 +48,7 @@ public class ContextApplication {
     public void init() {
         tryLoadRoles();
         tryLoadUserAdmin();
+        tryLoadParishes();
     }
 
     private void tryLoadRoles() {
@@ -75,5 +85,57 @@ public class ContextApplication {
 
         }
 
+    }
+
+    private void tryLoadParishes() {
+        log.info("Trying to load parishes from JSON");
+
+        try {
+            ClassPathResource resource = new ClassPathResource("parroquias.json");
+            ObjectMapper mapper = new ObjectMapper();
+            Map<String, List<Map<String, String>>> parishesData = mapper.readValue(
+                    resource.getInputStream(),
+                    new TypeReference<>() {
+                    }
+            );
+
+            // Cargar parroquias urbanas
+            List<Map<String, String>> urbanParishes = parishesData.get("Urbanas");
+            if (urbanParishes != null) {
+                urbanParishes.forEach(parishData -> {
+                    String parishName = parishData.get("nombre");
+                    if (!parishesRepository.existsByName(parishName)) {
+                        Parishes parish = Parishes.builder()
+                                .name(parishName)
+                                .parishType(ParishType.URBANA)
+                                .build();
+                        parishesRepository.save(parish);
+                        log.info("Loaded urban parish: {}", parishName);
+                    }
+                });
+            }
+
+            // Cargar parroquias rurales
+            List<Map<String, String>> ruralParishes = parishesData.get("Rurales");
+            if (ruralParishes != null) {
+                ruralParishes.forEach(parishData -> {
+                    String parishName = parishData.get("nombre");
+                    if (!parishesRepository.existsByName(parishName)) {
+                        Parishes parish = Parishes.builder()
+                                .name(parishName)
+                                .parishType(ParishType.RURAL)
+                                .build();
+                        parishesRepository.save(parish);
+                        log.info("Loaded rural parish: {}", parishName);
+                    }
+                });
+            }
+
+            log.info("Parishes loading completed successfully");
+
+        } catch (IOException e) {
+            log.error("Error loading parishes from JSON: {}", e.getMessage());
+            throw new RuntimeException("Failed to load parishes", e);
+        }
     }
 }
