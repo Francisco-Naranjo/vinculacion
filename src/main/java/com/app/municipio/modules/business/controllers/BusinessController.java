@@ -162,11 +162,9 @@ public class BusinessController {
                         })
         @PutMapping("/{businessId}")
         public ResponseEntity<ApResponse> updateBusiness(
-                        @Parameter(description = "ID del negocio a actualizar") @PathVariable Long businessId,
-                        @Parameter(description = "Datos para actualizar el negocio") @RequestBody Map<String, Object> updateDtoRaw)
-                        throws IOException {
-                // Aquí decides internamente según el estado del negocio
-                var updatedBusiness = businessService.updateBusiness(businessId, updateDtoRaw);
+                        @PathVariable Long businessId,
+                        @RequestBody BusinessUpdateDto updateDto) throws IOException {
+                var updatedBusiness = businessService.updateBusiness(businessId, updateDto);
                 return ResponseEntity.ok(new ApResponse(true, "Negocio actualizado exitosamente", updatedBusiness));
         }
 
