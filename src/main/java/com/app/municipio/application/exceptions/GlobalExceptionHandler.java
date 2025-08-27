@@ -32,7 +32,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ApResponse> handleMethodArgumentNotValidException(MethodArgumentNotValidException ex) {
         StringBuilder errorMessage = new StringBuilder("Error in the request body. ");
-        ex.getBindingResult().getFieldErrors().forEach(error -> errorMessage.append(String.format("Field ‘%s’ with value ‘%s’ is invalid.", error.getField(), error.getRejectedValue())));
+        ex.getBindingResult().getFieldErrors().forEach(error -> errorMessage.append(String.format("El campo ‘%s’ con el valor ‘%s’ es invalido. Motivo: ‘%s’", error.getField(), error.getRejectedValue(), error.getDefaultMessage())));
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(new ApResponse(false, errorMessage.toString(), null));
     }
