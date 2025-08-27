@@ -361,67 +361,68 @@ public class BusinessService {
      * Actualiza todos los campos (RECHAZADO)
      */
     private void updateAllFields(Business business, BusinessFullUpdateDto dto) throws IOException {
-    // Actualiza campos básicos reutilizando allowedFields
-    updateAllowedFields(business, mapFullToPartial(dto));
+        // Actualiza campos básicos reutilizando allowedFields
+        updateAllowedFields(business, mapFullToPartial(dto));
 
-    // Actualiza categoría, delivery y salePlace
-    if (dto.getCategoryId() != null) {
-        BusinessCategory category = findCategoryById(dto.getCategoryId());
-        business.setCategory(category);
-    }
+        // Actualiza categoría, delivery y salePlace
+        if (dto.getCategoryId() != null) {
+            BusinessCategory category = findCategoryById(dto.getCategoryId());
+            business.setCategory(category);
+        }
 
-    if (dto.getDeliveryService() != null)
-        business.setDeliveryService(dto.getDeliveryService());
-    if (dto.getSalePlace() != null)
-        business.setSalePlace(dto.getSalePlace());
+        if (dto.getDeliveryService() != null)
+            business.setDeliveryService(dto.getDeliveryService());
+        if (dto.getSalePlace() != null)
+            business.setSalePlace(dto.getSalePlace());
 
-    // Gestionar fotos antiguas - NO usar clear(), manejar individualmente
-    if (dto.getLogoFile() != null || dto.getCarouselFiles() != null) {
-        // Eliminar fotos antiguas de la base de datos y Cloudinary
-        List<Photo> photosToRemove = new ArrayList<>();
-        if (business.getPhotos() != null) {
-            for (Photo oldPhoto : business.getPhotos()) {
-                try {
-                    cloudinaryService.deleteFile(oldPhoto.getPublicId());
-                    photosToRemove.add(oldPhoto);
-                } catch (Exception e) {
-                    // Solo log, no bloquea actualización
-                    System.err.println("No se pudo eliminar foto antigua: " + oldPhoto.getPublicId());
+        // Gestionar fotos antiguas - NO usar clear(), manejar individualmente
+        if (dto.getLogoFile() != null || dto.getCarouselFiles() != null) {
+            // Eliminar fotos antiguas de la base de datos y Cloudinary
+            List<Photo> photosToRemove = new ArrayList<>();
+            if (business.getPhotos() != null) {
+                for (Photo oldPhoto : business.getPhotos()) {
+                    try {
+                        cloudinaryService.deleteFile(oldPhoto.getPublicId());
+                        photosToRemove.add(oldPhoto);
+                    } catch (Exception e) {
+                        // Solo log, no bloquea actualización
+                        System.err.println("No se pudo eliminar foto antigua: " + oldPhoto.getPublicId());
+                    }
                 }
+                // Remover fotos una por una para mantener la referencia de la colección
+                business.getPhotos().removeAll(photosToRemove);
             }
-            // Remover fotos una por una para mantener la referencia de la colección
-            business.getPhotos().removeAll(photosToRemove);
         }
-    }
 
-    // Subir nuevo logo
-    if (dto.getLogoFile() != null) {
-        List<String> logoData = uploadOptionalFile(dto.getLogoFile());
-        Photo logo = Photo.builder()
-                .url(logoData.get(0))
-                .publicId(logoData.get(1))
-                .fileType(logoData.get(2))
-                .business(business)
-                .photoType(PhotoType.LOGO)
-                .build();
-        business.getPhotos().add(logo);
-    }
-
-    // Subir fotos del carrusel
-    if (dto.getCarouselFiles() != null) {
-        List<List<String>> carouselData = uploadMultipleFiles(dto.getCarouselFiles());
-        for (List<String> slideData : carouselData) {
-            Photo slide = Photo.builder()
-                    .url(slideData.get(0))
-                    .publicId(slideData.get(1))
-                    .fileType(slideData.get(2))
+        // Subir nuevo logo
+        if (dto.getLogoFile() != null) {
+            List<String> logoData = uploadOptionalFile(dto.getLogoFile());
+            Photo logo = Photo.builder()
+                    .url(logoData.get(0))
+                    .publicId(logoData.get(1))
+                    .fileType(logoData.get(2))
                     .business(business)
-                    .photoType(PhotoType.SLIDE)
+                    .photoType(PhotoType.LOGO)
                     .build();
-            business.getPhotos().add(slide);
+            business.getPhotos().add(logo);
+        }
+
+        // Subir fotos del carrusel
+        if (dto.getCarouselFiles() != null) {
+            List<List<String>> carouselData = uploadMultipleFiles(dto.getCarouselFiles());
+            for (List<String> slideData : carouselData) {
+                Photo slide = Photo.builder()
+                        .url(slideData.get(0))
+                        .publicId(slideData.get(1))
+                        .fileType(slideData.get(2))
+                        .business(business)
+                        .photoType(PhotoType.SLIDE)
+                        .build();
+                business.getPhotos().add(slide);
+            }
         }
     }
-}
+
     /**
      * Convierte un BusinessFullUpdateDto a BusinessUpdateDto para reutilizar
      * updateAllowedFields
@@ -509,6 +510,16 @@ public class BusinessService {
                         .type(parish.getParishType())
                         .build())
                 .toList();
+    }
+
+    public PagedResponse<BusinessDTO> searchBusinesses(String searchTerm, ValidationStatus status, Pageable pageable) {
+        Page<Business> businesses = businessRepository.findBusinessesWithFilters(
+                searchTerm,
+                status,
+                pageable);
+
+        Page<BusinessDTO> dtoPage = businesses.map(this::mapToPrivateBusinessDTO);
+        return new PagedResponse<>(dtoPage);
     }
 
 }

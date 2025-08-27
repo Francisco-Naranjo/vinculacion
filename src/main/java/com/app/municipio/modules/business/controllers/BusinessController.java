@@ -6,11 +6,13 @@ import com.app.municipio.application.utils.PagedResponse;
 import com.app.municipio.application.utils.Response;
 import com.app.municipio.modules.business.dto.Request.BusinessFullUpdateDto;
 import com.app.municipio.modules.business.dto.Request.CreateNewBusinessDTO;
+import com.app.municipio.modules.business.dto.Responses.BusinessDTO;
 import com.app.municipio.modules.business.dto.Responses.BusinessPublicCards;
 import com.app.municipio.modules.business.dto.Responses.BusinessPublicDTO;
 import com.app.municipio.modules.business.dto.Responses.BusinessUpdateDto;
 import com.app.municipio.modules.business.dto.Responses.ParishesDto;
 import com.app.municipio.modules.business.models.enums.ParishType;
+import com.app.municipio.modules.business.models.enums.ValidationStatus;
 import com.app.municipio.modules.business.services.BusinessService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -179,8 +181,41 @@ public class BusinessController {
                         })
         @GetMapping("/list-parish")
         public ResponseEntity<List<ParishesDto>> listParishes(
-                @RequestParam ParishType type
-                ) {
+                        @RequestParam ParishType type) {
                 return ResponseEntity.ok(businessService.getParishesByZone(type));
+        }
+
+        // Busqueda dinamica
+        @PreAuthorize("permitAll()")
+        @Operation(summary = "Buscar negocios", description = """
+                        Permite buscar negocios por término de búsqueda con filtrado opcional por estado.
+                        La búsqueda se realiza en:
+                        - Nombre comercial del negocio
+                        - Nombre y apellido del propietario
+                        - Identificación del propietario
+
+                        ### Características:
+                        - Búsqueda incremental (funciona letra por letra)
+                        - No distingue mayúsculas/minúsculas
+                        - Búsqueda parcial en múltiples campos
+                        """, tags = { "Business" }, responses = {
+                        @ApiResponse(responseCode = "200", description = "Búsqueda realizada exitosamente", content = @Content(mediaType = "application/json")),
+                        @ApiResponse(responseCode = "401", description = "No autenticado"),
+                        @ApiResponse(responseCode = "403", description = "No autorizado")
+        })
+        @GetMapping("/search")
+        public ResponseEntity<PagedResponse<BusinessDTO>> searchBusinesses(
+                        @Parameter(description = "Término de búsqueda (opcional) - Busca en nombre comercial, nombre del propietario e identificación") @RequestParam(required = false) String searchTerm,
+
+                        @Parameter(description = "Estado de validación para filtrar (opcional)", schema = @Schema(allowableValues = {
+                                        "PENDING", "VALIDATED",
+                                        "REJECTED" })) @RequestParam(required = false) ValidationStatus status,
+
+                        @Parameter(description = "Número de página (0-index)") @RequestParam(defaultValue = "0") int page,
+
+                        @Parameter(description = "Tamaño de la página") @RequestParam(defaultValue = "10") int size) {
+
+                return ResponseEntity.ok(
+                                businessService.searchBusinesses(searchTerm, status, PageRequest.of(page, size)));
         }
 }
