@@ -207,15 +207,11 @@ public class BusinessController {
         public ResponseEntity<PagedResponse<BusinessDTO>> searchBusinesses(
                         @Parameter(description = "Término de búsqueda (opcional) - Busca en nombre comercial, nombre del propietario e identificación") @RequestParam(required = false) String searchTerm,
 
-                        @Parameter(description = "Estado de validación para filtrar (opcional)", schema = @Schema(allowableValues = {
-                                        "PENDING", "VALIDATED",
-                                        "REJECTED" })) @RequestParam(required = false) ValidationStatus status,
-
                         @Parameter(description = "Número de página (0-index)") @RequestParam(defaultValue = "0") int page,
 
                         @Parameter(description = "Tamaño de la página") @RequestParam(defaultValue = "10") int size) {
 
                 return ResponseEntity.ok(
-                                businessService.searchBusinesses(searchTerm, status, PageRequest.of(page, size)));
+                                businessService.searchBusinesses(searchTerm, PageRequest.of(page, size)));
         }
 }

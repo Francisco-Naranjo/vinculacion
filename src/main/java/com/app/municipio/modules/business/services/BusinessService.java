@@ -512,10 +512,10 @@ public class BusinessService {
                 .toList();
     }
 
-    public PagedResponse<BusinessDTO> searchBusinesses(String searchTerm, ValidationStatus status, Pageable pageable) {
+    public PagedResponse<BusinessDTO> searchBusinesses(String searchTerm, Pageable pageable) {
         Page<Business> businesses = businessRepository.findBusinessesWithFilters(
                 searchTerm,
-                status,
+                ValidationStatus.VALIDATED, 
                 pageable);
 
         Page<BusinessDTO> dtoPage = businesses.map(this::mapToPrivateBusinessDTO);
