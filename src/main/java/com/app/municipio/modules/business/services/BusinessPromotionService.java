@@ -10,6 +10,7 @@ import com.app.municipio.modules.business.models.enums.PromoType;
 import com.app.municipio.modules.business.repositories.BusinessPromoRepository;
 import com.app.municipio.modules.business.repositories.BusinessRepository;
 import com.app.municipio.modules.photos.enums.PhotoType;
+import com.app.municipio.modules.photos.models.Photo;
 import com.app.municipio.modules.photos.repository.PhotoRepository;
 import io.micrometer.common.lang.Nullable;
 import jakarta.validation.Valid;
@@ -88,7 +89,10 @@ public class BusinessPromotionService {
                         .tituloPromocion(entity.getTituloPromocion())
                         .tipoPromocion(entity.getTipoPromocion())
                         .businessId(entity.getBusiness().getId())
-                        .businessImageUrl(entity.getPhotos().getFirst().getUrl())
+                        .businessImageUrl(entity.getPhotos().stream()
+                            .findFirst()
+                            .map(Photo::getUrl)
+                            .orElse(null))
                         .businessName(entity.getBusiness().getCommercialName())
                         .build())
                 .toList();
@@ -110,8 +114,11 @@ public class BusinessPromotionService {
                         .condiciones(entity.getCondiciones())
                         .tituloPromocion(entity.getTituloPromocion())
                         .tipoPromocion(entity.getTipoPromocion())
-                        .businessId(entity.getBusiness().getId())
-                        .businessImageUrl(entity.getPhotos().getFirst().getUrl())
+                        .businessId(entity.getBusiness() != null ? entity.getBusiness().getId() : null)
+                        .businessImageUrl(entity.getPhotos().stream()
+                            .findFirst()
+                            .map(Photo::getUrl)
+                            .orElse(null))
                         .businessName(entity.getBusiness().getCommercialName())
                         .build())
                 .toList();
