@@ -122,5 +122,39 @@ public class BusinessPromotionController {
             return Response.badRequest("Error al crear promoción de negocio: " + e.getMessage());
         }
     }
+    @PreAuthorize("permitAll()")
+    @Operation(
+            summary = "Buscar promociones activas con filtros dinámicos",
+            description = """
+                        Permite obtener promociones activas aplicando filtros opcionales:
+                        - **promotionType**: filtra por tipo de promoción (2x1, DESCUENTO_FIJO, COMBO, etc.)
+                        - **categoryId**: filtra por categoría de negocio (ejemplo: salud, mecánicas, textil, etc.)
+                        - Si no se envían filtros, retorna todas las promociones activas.
+                     """,
+            tags = {"Promotions"},
+            responses = {
+                    @ApiResponse(responseCode = "200", description = "Promociones listadas exitosamente",
+                            content = @Content(mediaType = "application/json")),
+                    @ApiResponse(responseCode = "401", description = "No autenticado"),
+                    @ApiResponse(responseCode = "403", description = "No autorizado")
+            }
+    )
+    @GetMapping("/public/search")
+    public ResponseEntity<ApResponse> searchPromotions(
+            @Parameter(description = "Tipo de promoción (ej: DESCUENTO_FIJO, COMBO, 2X1)") 
+            @RequestParam(required = false) PromoType promotionType,
+
+            @Parameter(description = "ID de la categoría de negocio (ej: salud, mecánicas, textil)") 
+            @RequestParam(required = false) Long categoryId
+    ) {
+        try {
+            return Response.success(
+                    "Promociones filtradas exitosamente",
+                    businessPromotionService.searchPromotions(promotionType, categoryId)
+            );
+        } catch (Exception e) {
+            return Response.badRequest("Error al buscar promociones: " + e.getMessage());
+        }
+    }
 
 }

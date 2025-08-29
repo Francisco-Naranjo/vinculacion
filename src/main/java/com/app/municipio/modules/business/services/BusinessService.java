@@ -377,7 +377,6 @@ public class BusinessService {
 
         // Gestionar fotos antiguas - NO usar clear(), manejar individualmente
         if (dto.getLogoFile() != null || dto.getCarouselFiles() != null) {
-            // Eliminar fotos antiguas de la base de datos y Cloudinary
             List<Photo> photosToRemove = new ArrayList<>();
             if (business.getPhotos() != null) {
                 for (Photo oldPhoto : business.getPhotos()) {
@@ -389,7 +388,6 @@ public class BusinessService {
                         System.err.println("No se pudo eliminar foto antigua: " + oldPhoto.getPublicId());
                     }
                 }
-                // Remover fotos una por una para mantener la referencia de la colección
                 business.getPhotos().removeAll(photosToRemove);
             }
         }
@@ -421,6 +419,9 @@ public class BusinessService {
                 business.getPhotos().add(slide);
             }
         }
+
+        // 🔑 Reiniciar estado para que vuelva al flujo de validación
+        business.setValidationStatus(ValidationStatus.PENDING);
     }
 
     /**
@@ -515,7 +516,7 @@ public class BusinessService {
     public PagedResponse<BusinessDTO> searchBusinesses(String searchTerm, Pageable pageable) {
         Page<Business> businesses = businessRepository.findBusinessesWithFilters(
                 searchTerm,
-                ValidationStatus.VALIDATED, 
+                ValidationStatus.VALIDATED,
                 pageable);
 
         Page<BusinessDTO> dtoPage = businesses.map(this::mapToPrivateBusinessDTO);
