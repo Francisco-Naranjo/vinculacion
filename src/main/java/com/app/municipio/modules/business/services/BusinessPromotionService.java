@@ -35,14 +35,13 @@ public class BusinessPromotionService {
     @Transactional
     public String createBusinessPromo(
             @Valid CreateBusinessPromoDto dto,
-            @FileType({"jpg", "jpeg", "png"})
-            @FileSize(max = 2, unit = FileSize.Unit.MB)
-            MultipartFile photo, Long userId
-    ) {
+            @FileType({ "jpg", "jpeg", "png" }) @FileSize(max = 2, unit = FileSize.Unit.MB) MultipartFile photo,
+            Long userId) {
         if (dto.getFechaPromoFin().isBefore(dto.getFechaPromoInicio())) {
             throw new IllegalArgumentException("Fecha inicio debe ser mayor a la fecha fin");
         }
-        var business = businessRepository.findByIdAndUserId(dto.getBusinessId(), userId).orElseThrow(() -> new IllegalArgumentException("Negocio no encontrado o no pertenece al usuario"));
+        var business = businessRepository.findByIdAndUserId(dto.getBusinessId(), userId)
+                .orElseThrow(() -> new IllegalArgumentException("Negocio no encontrado o no pertenece al usuario"));
 
         BusinessPromo businessPromo = BusinessPromo.builder()
                 .business(business)
@@ -52,7 +51,8 @@ public class BusinessPromotionService {
                 .fechaPromoFin(dto.getFechaPromoFin())
                 .condiciones(dto.getCondiciones())
                 .build();
-        // Guardar primero la promoción para evitar TransientObjectException al asociar la foto
+        // Guardar primero la promoción para evitar TransientObjectException al asociar
+        // la foto
         businessPromo = businessPromoRep.save(businessPromo);
         try {
             if (photo != null && !photo.isEmpty()) {
@@ -112,6 +112,28 @@ public class BusinessPromotionService {
                         .tipoPromocion(entity.getTipoPromocion())
                         .businessId(entity.getBusiness().getId())
                         .businessImageUrl(entity.getPhotos().getFirst().getUrl())
+                        .businessName(entity.getBusiness().getCommercialName())
+                        .build())
+                .toList();
+    }
+
+    public List<BusinessPromoDto> searchPromotions(@Nullable PromoType type, @Nullable Long categoryId) {
+        List<BusinessPromo> promotions = businessPromoRep.searchPromos(LocalDate.now(), type, categoryId);
+
+        return promotions
+                .stream()
+                .map(entity -> BusinessPromoDto.builder()
+                        .idBusinessPromo(entity.getId())
+                        .fechaPromoInicio(entity.getFechaPromoInicio())
+                        .fechaPromoFin(entity.getFechaPromoFin())
+                        .condiciones(entity.getCondiciones())
+                        .tituloPromocion(entity.getTituloPromocion())
+                        .tipoPromocion(entity.getTipoPromocion())
+                        .businessId(entity.getBusiness().getId())
+                        .businessImageUrl(
+                                entity.getPhotos() != null && !entity.getPhotos().isEmpty()
+                                        ? entity.getPhotos().getFirst().getUrl()
+                                        : null)
                         .businessName(entity.getBusiness().getCommercialName())
                         .build())
                 .toList();
