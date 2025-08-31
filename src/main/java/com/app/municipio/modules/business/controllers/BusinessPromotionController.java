@@ -2,7 +2,10 @@ package com.app.municipio.modules.business.controllers;
 
 import com.app.municipio.application.exceptions.ApResponse;
 import com.app.municipio.application.utils.Response;
+import com.app.municipio.application.validations.annotation.FileSize;
+import com.app.municipio.application.validations.annotation.FileType;
 import com.app.municipio.modules.business.dto.Request.CreateBusinessPromoDto;
+import com.app.municipio.modules.business.dto.Request.UpdatePromoDto;
 import com.app.municipio.modules.business.models.enums.PromoType;
 import com.app.municipio.modules.business.services.BusinessPromotionService;
 import com.app.municipio.modules.users.models.AppUser;
@@ -21,6 +24,8 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+
+import java.io.IOException;
 
 @RestController
 @RequiredArgsConstructor
@@ -155,6 +160,68 @@ public class BusinessPromotionController {
         } catch (Exception e) {
             return Response.badRequest("Error al buscar promociones: " + e.getMessage());
         }
+    }
+
+    @PutMapping("/update/{promoId}")
+    @PreAuthorize("isAuthenticated()")
+    @Operation(
+            summary = "Actualizar una promoción de negocio",
+            description = """
+                        Permite a un usuario autenticado actualizar una promoción existente de su negocio.
+                        - **promoId**: id de la promoción a actualizar
+                        - `titlePromotion` (String) → título de la promoción (opcional)
+                        - `promoType` (Enum) → tipo de promoción (opcional)
+                        - `conditions` (String) → condiciones de la promoción (opcional)
+                        - `datePromoStart` (Date) → fecha de inicio de la promoción (opcional)
+                        - `datePromoEnd` (Date) → fecha de fin de la promoción (opcional)
+                        - `photo` (MultipartFile) → nueva foto para la promoción (opcional)
+                     """,
+            tags = {"Promotions"},
+            responses = {
+                    @ApiResponse(responseCode = "200", description = "Promoción actualizada exitosamente",
+                            content = @Content(mediaType = "application/json")),
+                    @ApiResponse(responseCode = "400", description = "Solicitud inválida"),
+                    @ApiResponse(responseCode = "401", description = "No autenticado"),
+                    @ApiResponse(responseCode = "403", description = "No autorizado"),
+                    @ApiResponse(responseCode = "404", description = "Promoción no encontrada")
+            }
+    )
+    public ResponseEntity<ApResponse> updateBusinessPromo(
+            @PathVariable Long promoId,
+
+            @Parameter(description = "Foto de la promoción (JPG/PNG, max 2MB)", required = true)
+            @RequestPart(required = false) MultipartFile photo,
+
+            @Parameter(description = "Datos de la promoción en formato JSON", required = true, schema = @Schema(implementation = UpdatePromoDto.class))
+            @Valid @RequestPart UpdatePromoDto dto,
+
+            @AuthenticationPrincipal AppUser user
+    ) throws IOException {
+       businessPromotionService.updatePromotion(promoId, user.getId(), photo, dto);
+       return Response.success("Promoción actualizada exitosamente");
+    }
+
+    @PreAuthorize("isAuthenticated()")
+    @DeleteMapping("/delete")
+    @Operation(
+            summary = "Eliminar una promoción de negocio",
+            description = """
+                        Permite a un usuario autenticado eliminar una promoción existente de su negocio.
+                        - **promoId**: id de la promoción a eliminar
+                     """,
+            tags = {"Promotions"},
+            responses = {
+                    @ApiResponse(responseCode = "200", description = "Promoción eliminada exitosamente",
+                            content = @Content(mediaType = "application/json")),
+                    @ApiResponse(responseCode = "400", description = "Solicitud inválida"),
+                    @ApiResponse(responseCode = "401", description = "No autenticado"),
+                    @ApiResponse(responseCode = "403", description = "No autorizado"),
+                    @ApiResponse(responseCode = "404", description = "Promoción no encontrada")
+            }
+    )
+    public ResponseEntity<ApResponse> deleteBusinessPromo(@RequestParam Long promoId, @AuthenticationPrincipal AppUser user) {
+        businessPromotionService.deletePromotion(promoId, user.getId());
+        return Response.success("Promoción eliminada exitosamente");
     }
 
 }
