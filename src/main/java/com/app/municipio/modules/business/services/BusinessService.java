@@ -361,10 +361,9 @@ public class BusinessService {
      * Actualiza todos los campos (RECHAZADO)
      */
     private void updateAllFields(Business business, BusinessFullUpdateDto dto) throws IOException {
-        // Actualiza campos básicos reutilizando allowedFields
+       
         updateAllowedFields(business, mapFullToPartial(dto));
 
-        // Actualiza categoría, delivery y salePlace
         if (dto.getCategoryId() != null) {
             BusinessCategory category = findCategoryById(dto.getCategoryId());
             business.setCategory(category);
@@ -375,22 +374,7 @@ public class BusinessService {
         if (dto.getSalePlace() != null)
             business.setSalePlace(dto.getSalePlace());
 
-        // Gestionar fotos antiguas - NO usar clear(), manejar individualmente
-        if (dto.getLogoFile() != null || dto.getCarouselFiles() != null) {
-            List<Photo> photosToRemove = new ArrayList<>();
-            if (business.getPhotos() != null) {
-                for (Photo oldPhoto : business.getPhotos()) {
-                    try {
-                        cloudinaryService.deleteFile(oldPhoto.getPublicId());
-                        photosToRemove.add(oldPhoto);
-                    } catch (Exception e) {
-                        // Solo log, no bloquea actualización
-                        System.err.println("No se pudo eliminar foto antigua: " + oldPhoto.getPublicId());
-                    }
-                }
-                business.getPhotos().removeAll(photosToRemove);
-            }
-        }
+        List<Photo> newPhotos = new ArrayList<>();
 
         // Subir nuevo logo
         if (dto.getLogoFile() != null) {
@@ -402,7 +386,7 @@ public class BusinessService {
                     .business(business)
                     .photoType(PhotoType.LOGO)
                     .build();
-            business.getPhotos().add(logo);
+            newPhotos.add(logo);
         }
 
         // Subir fotos del carrusel
@@ -416,12 +400,17 @@ public class BusinessService {
                         .business(business)
                         .photoType(PhotoType.SLIDE)
                         .build();
-                business.getPhotos().add(slide);
+                newPhotos.add(slide);
             }
         }
 
-        // 🔑 Reiniciar estado para que vuelva al flujo de validación
+        business.getPhotos().clear();
+        business.getPhotos().addAll(newPhotos);
+
+    
         business.setValidationStatus(ValidationStatus.PENDING);
+
+        businessRepository.save(business);
     }
 
     /**
