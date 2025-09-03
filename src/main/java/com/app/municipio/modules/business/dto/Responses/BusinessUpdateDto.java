@@ -1,4 +1,6 @@
 package com.app.municipio.modules.business.dto.Responses;
+import java.util.List;
+
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -21,5 +23,5 @@ public class BusinessUpdateDto {
     private String whatsappNumber;
     private String address;
     private String googleMapsCoordinates;
-    private String schedules;
+    private List<String> schedules;
 }

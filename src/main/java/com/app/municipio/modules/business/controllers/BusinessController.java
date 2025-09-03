@@ -9,6 +9,7 @@ import com.app.municipio.modules.business.dto.Request.CreateNewBusinessDTO;
 import com.app.municipio.modules.business.dto.Responses.BusinessDTO;
 import com.app.municipio.modules.business.dto.Responses.BusinessPublicCards;
 import com.app.municipio.modules.business.dto.Responses.BusinessPublicDTO;
+import com.app.municipio.modules.business.dto.Responses.BusinessResponseDto;
 import com.app.municipio.modules.business.dto.Responses.BusinessUpdateDto;
 import com.app.municipio.modules.business.dto.Responses.ParishesDto;
 import com.app.municipio.modules.business.models.enums.ParishType;
@@ -17,6 +18,7 @@ import com.app.municipio.modules.business.services.BusinessService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.ExampleObject;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -138,20 +140,48 @@ public class BusinessController {
 
         // ===================== ACTUALIZAR NEGOCIO =====================
         @PreAuthorize("isAuthenticated()")
-        @Operation(summary = "Actualizar información de negocio rechazado", description = "Permite a un usuario actualizar todos los campos de un negocio que ha sido rechazado, incluyendo categoría, delivery, salePlace y fotos.", tags = {
-                        "Business" }, responses = {
-                                        @ApiResponse(responseCode = "200", description = "Negocio actualizado exitosamente", content = @Content(mediaType = "application/json", schema = @Schema(implementation = BusinessFullUpdateDto.class))),
-                                        @ApiResponse(responseCode = "400", description = "Datos de entrada inválidos"),
-                                        @ApiResponse(responseCode = "401", description = "No autenticado"),
-                                        @ApiResponse(responseCode = "403", description = "No autorizado - No es el propietario del negocio"),
-                                        @ApiResponse(responseCode = "404", description = "Negocio no encontrado")
-                        })
-        @PutMapping("/update-rejected/{businessId}")
+        @Operation(summary = "Actualizar información de negocio rechazado", description = """
+                            Permite a un usuario actualizar todos los campos de un negocio que ha sido rechazado,
+                            incluyendo categoría, delivery, salePlace y fotos.
+                            Se envía como `multipart/form-data`:
+                            - Campos del DTO en `BusinessFullUpdateDto`
+                            - `logoFile` opcional
+                            - `carouselFiles` opcionales
+                        """, tags = {
+                        "Business" }, requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(content = @Content(mediaType = MediaType.MULTIPART_FORM_DATA_VALUE, examples = @ExampleObject(name = "Ejemplo actualización negocio", value = "{\n"
+                                        +
+                                        "  \"commercialName\":\"software_licencias\",\n" +
+                                        "  \"description\":\"hjhhh\",\n" +
+                                        "  \"categoryId\":7,\n" +
+                                        "  \"deliveryService\":\"NO\",\n" +
+                                        "  \"salePlace\":\"NO\",\n" +
+                                        "  \"phone\":\"+593981700772\",\n" +
+                                        "  \"acceptsWhatsappOrders\":true,\n" +
+                                        "  \"whatsappNumber\":\"+593981700772\",\n" +
+                                        "  \"address\":\"J\",\n" +
+                                        "  \"googleMapsCoordinates\":\"JJJ\",\n" +
+                                        "  \"facebook\":\"\",\n" +
+                                        "  \"instagram\":\"\",\n" +
+                                        "  \"tiktok\":\"\",\n" +
+                                        "  \"website\":\"JJJ\",\n" +
+                                        "  \"schedules\":[\"Lunes 08:00-12:00\",\"Martes 08:00-12:00\",\"Miércoles 08:00-12:00\"]\n"
+                                        +
+                                        "}"))), responses = {
+                                                        @ApiResponse(responseCode = "200", description = "Negocio actualizado exitosamente", content = @Content(mediaType = "application/json", schema = @Schema(implementation = BusinessResponseDto.class))),
+                                                        @ApiResponse(responseCode = "400", description = "Datos de entrada inválidos"),
+                                                        @ApiResponse(responseCode = "401", description = "No autenticado"),
+                                                        @ApiResponse(responseCode = "403", description = "No autorizado - No es el propietario del negocio"),
+                                                        @ApiResponse(responseCode = "404", description = "Negocio no encontrado")
+                                        })
+        @PutMapping(value = "/update-rejected/{businessId}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
         public ResponseEntity<ApResponse> updateRejectedBusiness(
-                        @Parameter(description = "ID del negocio rechazado a actualizar") @PathVariable Long businessId,
-                        @Parameter(description = "Datos para actualizar el negocio rechazado") @Valid @ModelAttribute BusinessFullUpdateDto updateDto)
+                        @PathVariable Long businessId,
+                        @RequestPart("business") @Valid BusinessFullUpdateDto updateDto,
+                        @RequestPart(value = "logoFile", required = false) MultipartFile logoFile,
+                        @RequestPart(value = "carouselFiles", required = false) MultipartFile[] carouselFiles)
                         throws IOException {
-                // Solo hay un método en el servicio, lo usamos para actualizar
+                updateDto.setLogoFile(logoFile);
+                updateDto.setCarouselFiles(carouselFiles);
                 var updatedBusiness = businessService.updateBusiness(businessId, updateDto);
                 return ResponseEntity.ok(new ApResponse(true, "Negocio actualizado exitosamente", updatedBusiness));
         }

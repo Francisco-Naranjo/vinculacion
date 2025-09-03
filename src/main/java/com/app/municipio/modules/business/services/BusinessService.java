@@ -22,8 +22,14 @@ import com.app.municipio.modules.users.models.AppUser;
 import com.app.municipio.modules.users.models.enums.UserRoles;
 import com.app.municipio.modules.users.repositories.UsersRepository;
 import com.app.municipio.modules.users.services.AuthService;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
 import io.micrometer.common.lang.Nullable;
 import lombok.RequiredArgsConstructor;
+
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -282,10 +288,13 @@ public class BusinessService {
                 .build();
     }
 
+    @Autowired
+    private ObjectMapper mapper;
+
     /**
      * Actualiza un negocio existente según su estado
      */
-    public BusinessUpdateDto updateBusiness(Long businessId, Object updateDto) throws IOException {
+    public BusinessResponseDto updateBusiness(Long businessId, Object updateDto) throws IOException {
         AppUser currentUser = findAuthenticatedUser();
 
         Business business = businessRepository.findById(businessId)
@@ -311,18 +320,18 @@ public class BusinessService {
             case REJECTED -> {
                 if (!(updateDto instanceof BusinessFullUpdateDto dto))
                     throw new ClientException("DTO inválido para actualización completa", HttpStatus.BAD_REQUEST);
-                updateAllFields(business, dto);
+                updateAllFields(business, (BusinessFullUpdateDto) updateDto);
             }
         }
 
         Business updatedBusiness = businessRepository.save(business);
-        return mapToBusinessUpdateDto(updatedBusiness);
+        return mapToBusinessResponse(updatedBusiness);
     }
 
     /**
-     * Actualiza solo los campos permitidos para negocios APROBADOS (VALIDATED)
+     * Actualiza solo los campos permitidos para negocios VALIDADOS
      */
-    private void updateAllowedFields(Business business, BusinessUpdateDto dto) {
+    private void updateAllowedFields(Business business, BusinessUpdateDto dto) throws JsonProcessingException {
         if (dto.getCommercialName() != null)
             business.setCommercialName(dto.getCommercialName());
         if (dto.getDescription() != null)
@@ -353,15 +362,20 @@ public class BusinessService {
             business.setAddress(dto.getAddress());
         if (dto.getGoogleMapsCoordinates() != null)
             business.setGoogleMapsCoordinates(dto.getGoogleMapsCoordinates());
-        if (dto.getSchedules() != null)
-            business.setSchedules(dto.getSchedules());
+
+        // schedules: nunca nulo, siempre JSON array
+        if (dto.getSchedules() != null) {
+            business.setSchedules(mapper.writeValueAsString(dto.getSchedules()));
+        } else {
+            business.setSchedules("[]");
+        }
     }
 
     /**
-     * Actualiza todos los campos (RECHAZADO)
+     * Actualiza todos los campos para negocios RECHAZADOS, incluyendo fotos
      */
     private void updateAllFields(Business business, BusinessFullUpdateDto dto) throws IOException {
-       
+        // Actualiza campos básicos
         updateAllowedFields(business, mapFullToPartial(dto));
 
         if (dto.getCategoryId() != null) {
@@ -407,7 +421,6 @@ public class BusinessService {
         business.getPhotos().clear();
         business.getPhotos().addAll(newPhotos);
 
-    
         business.setValidationStatus(ValidationStatus.PENDING);
 
         businessRepository.save(business);
@@ -430,18 +443,53 @@ public class BusinessService {
                 .whatsappNumber(fullDto.getWhatsappNumber())
                 .address(fullDto.getAddress())
                 .googleMapsCoordinates(fullDto.getGoogleMapsCoordinates())
-                .schedules(fullDto.getSchedules())
+                .schedules(fullDto.getSchedules() != null ? fullDto.getSchedules() : new ArrayList<>())
                 .build();
     }
 
-    private BusinessUpdateDto mapToBusinessUpdateDto(Business business) {
-        return BusinessUpdateDto.builder().commercialName(business.getCommercialName())
-                .description(business.getDescription()).facebook(business.getFacebook())
-                .instagram(business.getInstagram()).tiktok(business.getTiktok()).website(business.getWebsite())
-                .phone(business.getPhone()).acceptsWhatsappOrders(business.getAcceptsWhatsappOrders())
-                .whatsappNumber(business.getWhatsappNumber()).address(business.getAddress())
-                .googleMapsCoordinates(business.getGoogleMapsCoordinates()).schedules(business.getSchedules()).build();
+    /**
+     * Mapea la entidad Business a DTO de respuesta con URLs de fotos
+     */
+    private BusinessResponseDto mapToBusinessResponse(Business business) {
+        List<String> schedulesList = new ArrayList<>();
+        if (business.getSchedules() != null && !business.getSchedules().isBlank()) {
+            try {
+                schedulesList = mapper.readValue(business.getSchedules(), new TypeReference<List<String>>() {
+                });
+            } catch (JsonProcessingException e) {
+                schedulesList = new ArrayList<>();
+            }
+        }
+
+        List<String> carouselUrls = business.getPhotos().stream()
+                .filter(photo -> photo.getPhotoType() == PhotoType.SLIDE)
+                .map(Photo::getUrl)
+                .toList();
+
+        String logoUrl = business.getPhotos().stream()
+                .filter(photo -> photo.getPhotoType() == PhotoType.LOGO)
+                .map(Photo::getUrl)
+                .findFirst()
+                .orElse(null);
+
+        return BusinessResponseDto.builder()
+                .commercialName(business.getCommercialName())
+                .description(business.getDescription())
+                .facebook(business.getFacebook())
+                .instagram(business.getInstagram())
+                .tiktok(business.getTiktok())
+                .website(business.getWebsite())
+                .phone(business.getPhone())
+                .acceptsWhatsappOrders(business.getAcceptsWhatsappOrders())
+                .whatsappNumber(business.getWhatsappNumber())
+                .address(business.getAddress())
+                .googleMapsCoordinates(business.getGoogleMapsCoordinates())
+                .schedules(schedulesList) // siempre lista, nunca nula
+                .logoUrl(logoUrl)
+                .carouselUrls(carouselUrls)
+                .build();
     }
+
     // Hasta aqui actualizar.
 
     private AppUser findAuthenticatedUser() {
