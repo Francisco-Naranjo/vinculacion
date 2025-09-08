@@ -95,12 +95,8 @@ public class BusinessService {
                 dataLogo = uploadOptionalFile(logoFile);
             if (!(carrouselPhotos == null))
                 dataSlides = uploadMultipleFiles(carrouselPhotos);
-            if (!(dto.getWhatsappNumber() != null && !dto.getWhatsappNumber().isEmpty())) {
-                if (!validateWhatsapp(dto.getWhatsappNumber())) {
-                    throw new ClientException(
-                            "El número de WhatsApp debe ser un número celular ecuatoriano válido (09XXXXXXXX)",
-                            HttpStatus.BAD_REQUEST);
-                }
+            if (dto.getWhatsappNumber() != null && !dto.getWhatsappNumber().isEmpty()) {
+                validateWhatsapp(dto.getWhatsappNumber());
             }
             var parish = parishesRepository.findById(dto.getParishId())
                     .orElseThrow(() -> new ClientException("Parish not found", HttpStatus.NOT_FOUND));
@@ -531,13 +527,12 @@ public class BusinessService {
         return Arrays.asList(value.split("\\+"));
     }
 
-    public static boolean validateWhatsapp(String telefono) {
-        if (telefono == null || telefono.isEmpty())
+    public static void validateWhatsapp(String phone) {
+        if (phone == null || phone.isEmpty())
             throw new ClientException("El número de teléfono no puede ser nulo o vacío", HttpStatus.BAD_REQUEST);
-        if (!Pattern.matches(WHATSAPP_GLOBAL_REGEX, telefono))
+        if (!Pattern.matches(WHATSAPP_GLOBAL_REGEX, phone))
             throw new ClientException("El número de WhatsApp debe estar en formato internacional válido (+XXXXXXXX...)",
                     HttpStatus.BAD_REQUEST);
-        return true;
     }
 
     public List<ParishesDto> getParishesByZone(ParishType parishType) {
