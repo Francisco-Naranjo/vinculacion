@@ -10,6 +10,7 @@ import com.app.municipio.modules.business.models.enums.ValidationStatus;
 import com.app.municipio.modules.business.models.projections.BusinessOwnerProjection;
 import com.app.municipio.modules.business.models.projections.BusinessProjection;
 import com.app.municipio.modules.business.repositories.BusinessRepository;
+import com.app.municipio.modules.photos.dto.Response.PhotoDTO;
 import com.app.municipio.modules.photos.enums.PhotoType;
 import com.app.municipio.modules.photos.models.Photo;
 import com.app.municipio.modules.users.models.AppUser;
@@ -251,6 +252,13 @@ public class AdminBusinessService {
                         .id(business.getCategory().getId())
                         .name(business.getCategory().getName())
                         .build())
+                .photos(business.getPhotos().stream()
+                        .map(photo -> PhotoDTO.builder()
+                                .id(photo.getId())
+                                .url(photo.getUrl())
+                                .photoType(photo.getPhotoType())
+                                .build())
+                        .toList())
                 .build();
     }
 }
