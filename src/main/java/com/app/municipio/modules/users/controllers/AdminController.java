@@ -6,6 +6,7 @@ import com.app.municipio.application.utils.Response;
 import com.app.municipio.application.utils.ResponseEntityUtils;
 import com.app.municipio.modules.users.dto.DashboardStats;
 import com.app.municipio.modules.users.dto.Request.UserApprovalRequest;
+import com.app.municipio.modules.users.dto.Responses.PaymentReceiptDto;
 import com.app.municipio.modules.users.dto.Responses.PendingUserResponse;
 import com.app.municipio.modules.users.dto.UserResponseDto;
 import com.app.municipio.modules.users.dto.WhoAmIDto;
@@ -191,5 +192,18 @@ public class AdminController {
                 }
 
                 return ResponseEntity.ok(users);
+        }
+
+        @Operation (summary = "Obtener recibo de pago del usuario", description = "Permite al administrador obtener el recibo de pago subido por un usuario", tags = {
+                        "Admin" }, responses = {
+                                        @ApiResponse(responseCode = "200", description = "Recibo de pago obtenido exitosamente", content = @Content(mediaType = "application/json", schema = @Schema(implementation = PaymentReceiptDto.class))),
+                                        @ApiResponse(responseCode = "404", description = "Recibo de pago no encontrado"),
+                                        @ApiResponse(responseCode = "403", description = "Solo admins pueden acceder")
+                        })
+        @GetMapping("/get-payment-receipt")
+        public ResponseEntity<PaymentReceiptDto> getPaymentReceipt(
+                        @RequestParam Long userId
+        ) {
+                return ResponseEntity.ok(documentsService.getPaymentReceipt(userId));
         }
 }

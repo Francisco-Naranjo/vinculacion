@@ -3,6 +3,7 @@ package com.app.municipio.modules.users.controllers;
 import com.app.municipio.application.exceptions.ApResponse;
 import com.app.municipio.application.utils.Response;
 import com.app.municipio.application.utils.ResponseEntityUtils;
+import com.app.municipio.modules.users.dto.Responses.PaymentReceiptDto;
 import com.app.municipio.modules.users.dto.UpdateUserDto;
 import com.app.municipio.modules.users.dto.UserRegisterDto;
 import com.app.municipio.modules.users.models.AppUser;
@@ -56,9 +57,12 @@ public class UserController {
             @RequestPart MultipartFile certificate,
 
             @Parameter (description = "Signed document (PDF/Image, max 2MB)")
-            @RequestParam MultipartFile signedDocument
+            @RequestParam MultipartFile signedDocument,
+
+            @Parameter (description = "Payment receipt (PDF/Image, max 2MB)")
+            @RequestParam MultipartFile paymentReceipt
     ) {
-        service.registerUser(data, identityDocument, certificate, signedDocument);
+        service.registerUser(data, identityDocument, certificate, signedDocument, paymentReceipt);
         return Response.success("Usuario creado exitosamente");
     }
 
@@ -177,6 +181,21 @@ public class UserController {
     )
     public ResponseEntity<ByteArrayResource> getSignedDocument(@AuthenticationPrincipal AppUser user) {
         return ResponseEntityUtils.resource(documentsService.getSignedDocumentFile(user.getId()));
+    }
+
+    @PreAuthorize("isAuthenticated()")
+    @GetMapping ("/get-payment-receipt")
+    @Operation(
+            summary = "Get payment receipt",
+            description = "Retrieve the payment receipt of a user by their ID",
+            tags = {"Users"},
+            responses = {
+                    @ApiResponse(responseCode = "200", description = "Payment receipt retrieved successfully"),
+                    @ApiResponse(responseCode = "404", description = "Payment receipt not found")
+            }
+    )
+    public ResponseEntity<PaymentReceiptDto> getPaymentReceipt(@AuthenticationPrincipal AppUser user) {
+        return ResponseEntity.ok(documentsService.getPaymentReceipt(user.getId()));
     }
 
 

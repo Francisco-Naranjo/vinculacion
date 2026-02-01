@@ -41,6 +41,7 @@ public class UserService {
     private final CertificatesRepository certificatesRepository;
     private final EmailService emailService;
     private final SignedDocumentsRepository signedDocumentsRepository;
+    private final PaymentReceiptRepository paymentReciptRepository;
 
     public void registerUser(
             @Valid UserRegisterDto dto,
@@ -54,10 +55,14 @@ public class UserService {
 
             @FileType({ "pdf", "jpg", "jpeg","png" })
             @FileSize(max = 2, unit = FileSize.Unit.MB)
-            MultipartFile signedDocument
-    ) {
+            MultipartFile signedDocument,
+
+            @FileType({ "pdf", "jpg", "jpeg","png" })
+            @FileSize(max = 2, unit = FileSize.Unit.MB)
+            MultipartFile paymentReceipt
+            ) {
         validateRegisterDto(dto);
-        var userDocuments = documentsService.uploadUserDocuments(identityDocument, certificate, signedDocument);
+        var userDocuments = documentsService.uploadUserDocuments(identityDocument, certificate, signedDocument, paymentReceipt);
         try {
             var user = buildUser(dto);
             user.setRoles(Set.of(getAuthority(UserRoles.USER)));
@@ -66,7 +71,9 @@ public class UserService {
 
             userDocumentsRepository.save(buildIdentityDocument(userDocuments.getFirst(), user));
             certificatesRepository.save(buildCertificate(userDocuments.get(1), user));
-            signedDocumentsRepository.save(buildSignedDocument(userDocuments.getLast(), user));
+            signedDocumentsRepository.save(buildSignedDocument(userDocuments.get(2), user));
+            paymentReciptRepository.save(buildPaymentReceipt(userDocuments.getLast(), user));
+
 
             emailService.sendEmail(
                     user.getEmail(),
@@ -250,6 +257,15 @@ public class UserService {
                 .build();
     }
 
+    private PaymentReceipt buildPaymentReceipt(UploadFileInfo fileInfo, AppUser appUser) {
+        return PaymentReceipt.builder()
+                .paymentUrl(fileInfo.getSecureUrl())
+                .publicId(fileInfo.getPublicId())
+                .fileType(fileInfo.getResourceType())
+                .appUser(appUser)
+                .build();
+    }
+
 
     public DashboardStats getDashboardStats() {
         return DashboardStats.builder()
@@ -258,6 +274,8 @@ public class UserService {
                 .approvedUsers(userRepository.countByEnabled(true))
                 .build();
     }
+
+
 
     
 }

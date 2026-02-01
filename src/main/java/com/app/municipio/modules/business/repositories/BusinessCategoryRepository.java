@@ -7,4 +7,5 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface BusinessCategoryRepository extends JpaRepository<BusinessCategory, Long> {
 
+    boolean existsByName(String categoryName);
 }

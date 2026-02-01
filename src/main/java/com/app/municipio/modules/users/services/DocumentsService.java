@@ -4,7 +4,9 @@ import com.app.municipio.application.cloudinary.CloudinaryService;
 import com.app.municipio.application.cloudinary.UploadFileInfo;
 import com.app.municipio.application.exceptions.ClientException;
 import com.app.municipio.application.utils.FileInfo;
+import com.app.municipio.modules.users.dto.Responses.PaymentReceiptDto;
 import com.app.municipio.modules.users.repositories.CertificatesRepository;
+import com.app.municipio.modules.users.repositories.PaymentReceiptRepository;
 import com.app.municipio.modules.users.repositories.SignedDocumentsRepository;
 import com.app.municipio.modules.users.repositories.UserDocumentsRepository;
 import jakarta.validation.constraints.NotNull;
@@ -28,17 +30,20 @@ public class DocumentsService {
     private final UserDocumentsRepository userDocumentsRepository;
     private final CloudinaryService cloudinaryService;
     private final SignedDocumentsRepository signedDocumentsRepository;
+    private final PaymentReceiptRepository paymentReciptRepository;
 
 
     public List<UploadFileInfo> uploadUserDocuments(
             MultipartFile identityDocument,
             MultipartFile certificate,
-            MultipartFile signedDocument
+            MultipartFile signedDocument,
+            MultipartFile paymentReceipt
     ) {
         var filesToUpload = List.of(
                 Map.entry(identityDocument, "identificaciones"),
                 Map.entry(certificate, "certificados"),
-                Map.entry(signedDocument, "documentos-firmados")
+                Map.entry(signedDocument, "documentos-firmados"),
+                Map.entry(paymentReceipt, "comprobantes-pago")
         );
 
         List<UploadFileInfo> results = new ArrayList<>();
@@ -113,6 +118,11 @@ public class DocumentsService {
             case "raw" -> ".pdf";
             default -> "";
         };
+    }
+    public PaymentReceiptDto getPaymentReceipt(Long userId) {
+        return paymentReciptRepository.findByAppUserId(userId)
+                .map(receipt -> new PaymentReceiptDto(receipt.getPaymentUrl()))
+                .orElseThrow(() -> new ClientException("Comprobante de pago no encontrado", HttpStatus.NOT_FOUND));
     }
 
     private UploadFileInfo getCertificate(Long userId) {

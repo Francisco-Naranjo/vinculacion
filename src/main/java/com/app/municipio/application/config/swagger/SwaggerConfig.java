@@ -27,7 +27,7 @@ import org.springframework.http.HttpHeaders;
         servers = {
                 @Server(
                         description = "development",
-                        url = "http://34.10.172.54:8080"
+                        url = "/"
                 ),
                 @Server(
                         description = "localhost",

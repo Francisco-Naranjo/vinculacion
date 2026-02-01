@@ -1,10 +1,13 @@
 package com.app.municipio.application.context;
 
+import com.app.municipio.modules.business.models.BusinessCategory;
 import com.app.municipio.modules.business.models.Parishes;
 import com.app.municipio.modules.business.models.enums.ParishType;
+import com.app.municipio.modules.business.repositories.BusinessCategoryRepository;
 import com.app.municipio.modules.business.repositories.ParishesRepository;
 import com.app.municipio.modules.users.models.AppUser;
 import com.app.municipio.modules.users.models.Authorities;
+import com.app.municipio.modules.users.models.enums.IdTypes;
 import com.app.municipio.modules.users.models.enums.UserRoles;
 import com.app.municipio.modules.users.repositories.AuthoritiesRepository;
 import com.app.municipio.modules.users.repositories.UsersRepository;
@@ -35,6 +38,7 @@ public class ContextApplication {
     private final AuthoritiesRepository authorityRepository;
     private final PasswordEncoder passwordEncoder;
     private final ParishesRepository parishesRepository;
+    private final BusinessCategoryRepository categoriesRepository;
 
     @Value("${user.admin.email}")
     private String emailAdmin;
@@ -49,6 +53,7 @@ public class ContextApplication {
         tryLoadRoles();
         tryLoadUserAdmin();
         tryLoadParishes();
+        tryLoadCategories();
     }
 
     private void tryLoadRoles() {
@@ -76,6 +81,7 @@ public class ContextApplication {
                     .address("Lorem ipsum")
                     .phone("0000000000")
                     .lastname("admin")
+                    .idType(IdTypes.PASAPORTE)
                     .email(emailAdmin)
                     .username(emailAdmin)
                     .identification("0000000000")
@@ -136,6 +142,39 @@ public class ContextApplication {
         } catch (IOException e) {
             log.error("Error loading parishes from JSON: {}", e.getMessage());
             throw new RuntimeException("Failed to load parishes", e);
+        }
+    }
+
+    private void tryLoadCategories() {
+        log.info("Trying to load categories from JSON");
+
+        try {
+            ClassPathResource resource = new ClassPathResource("categorias.json");
+            ObjectMapper mapper = new ObjectMapper();
+            Map<String, List<String>> categoriesData = mapper.readValue(
+                    resource.getInputStream(),
+                    new TypeReference<>() {
+                    }
+            );
+
+            List<String> categories = categoriesData.get("Categorias");
+            if (categories != null) {
+                categories.forEach(categoryName -> {
+                    if (!categoriesRepository.existsByName(categoryName)) {
+                        BusinessCategory category = BusinessCategory.builder()
+                                .name(categoryName)
+                                .build();
+                        categoriesRepository.save(category);
+                        log.info("Loaded category: {}", categoryName);
+                    }
+                });
+            }
+
+            log.info("Categories loading completed successfully");
+
+        } catch (IOException e) {
+            log.error("Error loading categories from JSON: {}", e.getMessage());
+            throw new RuntimeException("Failed to load categories", e);
         }
     }
 }
